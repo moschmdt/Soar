@@ -439,6 +439,18 @@ namespace soar_module
                 sqlite3_bind_text(my_stmt, param, val, SQLITE_PREP_STR_MAX, SQLITE_STATIC);
             }
 
+            inline void bind_text_transient(int param, const char* val)
+            {
+                if (val)
+                {
+                    sqlite3_bind_text(my_stmt, param, val, SQLITE_PREP_STR_MAX, SQLITE_TRANSIENT);
+                }
+                else
+                {
+                    sqlite3_bind_null(my_stmt, param);
+                }
+            }
+
             //
 
             inline int64_t column_int(int col)
