@@ -459,6 +459,28 @@ void OperatorExplanationManager::record_decision(agent *thisAgent, slot *s,
     return;
   }
 
+  /* Skip trivial decisions: exactly one proposed candidate, cleanly
+   * selected with no impasse. There is nothing to explain when nothing
+   * was actually competing, so recording these has no explanatory value
+   * -- but unconditionally recording them is not just wasted effort, it's
+   * a real hazard: an idle/no-op operator (e.g. a "wait" operator with a
+   * single acceptable preference, re-proposed every decision cycle while
+   * the agent has nothing to do) can drive thousands of decision cycles
+   * per second. With track-all enabled, that floods the (in-memory,
+   * synchronous) SQLite explanation DB with inserts faster than they can
+   * be written, starving the kernel's command-processing thread --
+   * observed in practice as multi-second-to-indefinite hangs on any SML
+   * command (including subsequent 'explain' calls) and unbounded RSS
+   * growth while the agent is otherwise idle. impasse_type 0 is
+   * NONE_IMPASSE_TYPE (constants.h) -- a real impasse (tie, conflict,
+   * etc.) with only one *remaining* candidate is still recorded, since
+   * that IS explanatory (why did the others get eliminated).
+   */
+  if (winner && impasse_type == 0 && s->preferences[0] &&
+      !s->preferences[0]->next) {
+    return;
+  }
+
   /* Determine if any candidate (or winner) has a tracked name */
   bool relevant = false;
   if (winner && is_tracked(get_operator_name(winner->value))) {
