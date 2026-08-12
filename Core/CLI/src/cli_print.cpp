@@ -8,6 +8,8 @@
 
 #include "portability.h"
 
+#include <regex>
+
 #include "cli_CommandLineInterface.h"
 #include "cli_Commands.h"
 
@@ -539,9 +541,17 @@ void do_print_for_wme(agent* thisAgent, wme* w, int depth, bool intern, bool tre
     }
 }
 
-/* --- Read and consume one pattern element.  Return 0 if error, 1 if "*",
-otherwise return 2 and set dest_sym to find_symbol() result. --- */
-int read_pattern_component(agent* thisAgent, soar::Lexeme* lexeme, Symbol** dest_sym)
+/* --- Read and consume one pattern element.  Return 0 if error, 1 if "*"
+(matches anything), 2 if dest_sym is set to a symbol to match exactly (used
+for identifiers, numeric constants, and bound variables, none of which
+benefit from regex matching and whose text may contain regex metacharacters
+that don't mean what they look like, e.g. the "." in a float), or 3 if
+dest_regex is set to a regex that the matching wme's attribute/value string
+must satisfy. Only STR_CONSTANT_LEXEME (attribute names, symbolic values)
+gets regex treatment; a literal string with no regex metacharacters still
+matches only that exact text. Use |...| quoting to embed characters (e.g.
+".", "[", "]") that the lexer would otherwise treat as syntax. --- */
+int read_pattern_component(agent* thisAgent, soar::Lexeme* lexeme, Symbol** dest_sym, std::regex* dest_regex)
 {
     if (strcmp(lexeme->string(), "*") == 0)
     {
@@ -550,8 +560,16 @@ int read_pattern_component(agent* thisAgent, soar::Lexeme* lexeme, Symbol** dest
     switch (lexeme->type)
     {
         case STR_CONSTANT_LEXEME:
-            *dest_sym = thisAgent->symbolManager->find_str_constant(lexeme->string());
-            return 2;
+            try
+            {
+                *dest_regex = std::regex(lexeme->string());
+            }
+            catch (const std::regex_error&)
+            {
+                thisAgent->outputManager->printa_sf(thisAgent,  "Invalid regex '%s' in wme pattern\n", lexeme->string());
+                return 0;
+            }
+            return 3;
         case INT_CONSTANT_LEXEME:
             *dest_sym = thisAgent->symbolManager->find_int_constant(lexeme->int_val);
             return 2;
@@ -574,12 +592,26 @@ int read_pattern_component(agent* thisAgent, soar::Lexeme* lexeme, Symbol** dest
     }
 }
 
+bool pattern_component_matches(int result, Symbol* exact_sym, const std::regex& pattern, Symbol* actual)
+{
+    switch (result)
+    {
+        case 1:
+            return true;
+        case 2:
+            return exact_sym == actual;
+        default:
+            return std::regex_match(actual->to_string(), pattern);
+    }
+}
+
 cons* read_pattern_and_get_matching_wmes(agent* thisAgent, const char* pattern)
 {
     int parentheses_level;
     cons* wmes;
     wme* w;
-    Symbol* id, *attr, *value;
+    Symbol* id = NIL, *attr = NIL, *value = NIL;
+    std::regex id_regex, attr_regex, value_regex;
     int id_result, attr_result, value_result;
     bool acceptable;
     soar::Lexer lexer(thisAgent, pattern);
@@ -592,7 +624,7 @@ cons* read_pattern_and_get_matching_wmes(agent* thisAgent, const char* pattern)
     parentheses_level = lexer.current_parentheses_level();
 
     lexer.get_lexeme();
-    id_result = read_pattern_component(thisAgent, &(lexer.current_lexeme), &id);
+    id_result = read_pattern_component(thisAgent, &(lexer.current_lexeme), &id, &id_regex);
     if (! id_result)
     {
         lexer.skip_ahead_to_balanced_parentheses(parentheses_level - 1);
@@ -606,14 +638,14 @@ cons* read_pattern_and_get_matching_wmes(agent* thisAgent, const char* pattern)
         return NIL;
     }
     lexer.get_lexeme();
-    attr_result = read_pattern_component(thisAgent, &(lexer.current_lexeme), &attr);
+    attr_result = read_pattern_component(thisAgent, &(lexer.current_lexeme), &attr, &attr_regex);
     if (! attr_result)
     {
         lexer.skip_ahead_to_balanced_parentheses(parentheses_level - 1);
         return NIL;
     }
     lexer.get_lexeme();
-    value_result = read_pattern_component(thisAgent, &(lexer.current_lexeme), &value);
+    value_result = read_pattern_component(thisAgent, &(lexer.current_lexeme), &value, &value_regex);
     if (! value_result)
     {
         lexer.skip_ahead_to_balanced_parentheses(parentheses_level - 1);
@@ -639,9 +671,9 @@ cons* read_pattern_and_get_matching_wmes(agent* thisAgent, const char* pattern)
     wmes = NIL;
     for (w = thisAgent->all_wmes_in_rete; w != NIL; w = w->rete_next)
     {
-        if ((id_result == 1) || (id == w->id))
-            if ((attr_result == 1) || (attr == w->attr))
-                if ((value_result == 1) || (value == w->value))
+        if (pattern_component_matches(id_result, id, id_regex, w->id))
+            if (pattern_component_matches(attr_result, attr, attr_regex, w->attr))
+                if (pattern_component_matches(value_result, value, value_regex, w->value))
                     if (acceptable == (w->acceptable == true))
                     {
                         push(thisAgent, w, wmes);
