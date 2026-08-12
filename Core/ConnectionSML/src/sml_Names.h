@@ -234,6 +234,7 @@ namespace sml
             static char const* const kParamKernel ;
             static char const* const kParamThis ;
             static char const* const kParamName ;
+            static char const* const kParamDatamap ;
             static char const* const kParamFilename ;
             static char const* const kParamLearning ;
             static char const* const kParamOSupportMode ;
@@ -431,6 +432,8 @@ namespace sml
             static char const* const kCommand_OutputInit ;
             static char const* const kCommand_ConvertIdentifier ;
             static char const* const kCommand_GetListenerPort ;
+            static char const* const kCommand_SetDatamap ;
+            static char const* const kCommand_GetDatamap ;
 
             // Command line interface
             static char const* const kCommand_CommandLine ;

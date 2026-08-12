@@ -1475,6 +1475,33 @@ bool Agent::IsProductionLoaded(char const* pProductionName)
     return response.GetResultBool(false) ;
 }
 
+bool Agent::SetDatamap(char const* pJSON)
+{
+    if (!pJSON)
+    {
+        return false ;
+    }
+
+    AnalyzeXML response ;
+
+    return GetConnection()->SendAgentCommand(&response, sml_Names::kCommand_SetDatamap, GetAgentName(), sml_Names::kParamDatamap, pJSON) ;
+}
+
+std::string Agent::GetDatamap()
+{
+    AnalyzeXML response ;
+
+    bool ok = GetConnection()->SendAgentCommand(&response, sml_Names::kCommand_GetDatamap, GetAgentName()) ;
+
+    if (!ok)
+    {
+        return std::string() ;
+    }
+
+    char const* pResult = response.GetResultString() ;
+    return pResult ? std::string(pResult) : std::string() ;
+}
+
 bool Agent::SynchronizeInputLink()
 {
     return GetWM()->SynchronizeInputLink() ;

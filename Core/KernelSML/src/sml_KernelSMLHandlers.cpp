@@ -94,6 +94,8 @@ void KernelSML::BuildCommandMap()
     m_CommandMap[sml_Names::kCommand_GetInitialTimeTag] = &sml::KernelSML::HandleGetInitialTimeTag ;
     m_CommandMap[sml_Names::kCommand_ConvertIdentifier] = &sml::KernelSML::HandleConvertIdentifier;
     m_CommandMap[sml_Names::kCommand_GetListenerPort]   = &sml::KernelSML::HandleGetListenerPort;
+    m_CommandMap[sml_Names::kCommand_SetDatamap]        = &sml::KernelSML::HandleSetDatamap;
+    m_CommandMap[sml_Names::kCommand_GetDatamap]        = &sml::KernelSML::HandleGetDatamap;
     m_CommandMap[sml_Names::kCommand_SVSInput] = &sml::KernelSML::HandleSVSInput;
     m_CommandMap[sml_Names::kCommand_SVSOutput] = &sml::KernelSML::HandleSVSOutput;
     m_CommandMap[sml_Names::kCommand_SVSQuery] = &sml::KernelSML::HandleSVSQuery;
@@ -704,6 +706,31 @@ bool KernelSML::HandleIsProductionLoaded(AgentSML* pAgentSML, char const* pComma
     }
 
     return ReturnBoolResult(pConnection, pResponse, found) ;
+}
+
+// Stores the agent's .vsa.json project contents (datamap + purpose) so they
+// can be retrieved later over SML without needing filesystem access to
+// wherever the kernel is running.
+bool KernelSML::HandleSetDatamap(AgentSML* pAgentSML, char const* pCommandName, Connection* pConnection, AnalyzeXML* pIncoming, soarxml::ElementXML* pResponse)
+{
+    char const* pJSON = pIncoming->GetArgString(sml_Names::kParamDatamap) ;
+
+    if (!pJSON)
+    {
+        return InvalidArg(pConnection, pResponse, pCommandName, "Need to specify the datamap JSON contents.") ;
+    }
+
+    pAgentSML->SetDatamapJSON(pJSON) ;
+
+    return ReturnBoolResult(pConnection, pResponse, true) ;
+}
+
+// Returns the agent's .vsa.json project contents previously set via SetDatamap,
+// or an empty string if none was set (e.g. the agent was loaded from a bare
+// .soar file rather than a VisualSoar project).
+bool KernelSML::HandleGetDatamap(AgentSML* pAgentSML, char const* /*pCommandName*/, Connection* pConnection, AnalyzeXML* /*pIncoming*/, soarxml::ElementXML* pResponse)
+{
+    return this->ReturnResult(pConnection, pResponse, pAgentSML->GetDatamapJSON().c_str()) ;
 }
 
 bool KernelSML::HandleGetVersion(AgentSML* /*pAgentSML*/, char const* /*pCommandName*/, Connection* pConnection, AnalyzeXML* /*pIncoming*/, soarxml::ElementXML* pResponse)

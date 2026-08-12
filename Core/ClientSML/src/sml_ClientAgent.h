@@ -840,6 +840,15 @@ namespace sml
             *************************************************************/
             bool IsProductionLoaded(char const* pProductionName) ;
 
+            /// @brief Stores this agent's VisualSoar project (.vsa.json) contents
+            ///        in the kernel, so remote SML clients can retrieve the
+            ///        datamap/purpose via GetDatamap() without filesystem access.
+            bool SetDatamap(char const* pJSON) ;
+
+            /// @brief Returns the contents previously stored via SetDatamap(),
+            ///        or an empty string if none was set.
+            std::string GetDatamap() ;
+
             /*************************************************************
             * @brief This method is used to update this client's representation
             *        of the input link to match what is currently on the agent's

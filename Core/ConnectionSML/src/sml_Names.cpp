@@ -236,6 +236,7 @@ char const* const sml_Names::kParamAgent            = "agent" ;
 char const* const sml_Names::kParamKernel           = "kernel" ;
 char const* const sml_Names::kParamThis             = "this" ;
 char const* const sml_Names::kParamName             = "name" ;
+char const* const sml_Names::kParamDatamap          = "datamap" ;
 char const* const sml_Names::kParamFilename         = "filename" ;
 char const* const sml_Names::kParamLearning         = "learning" ;
 char const* const sml_Names::kParamOSupportMode     = "osupportmode" ;
@@ -441,6 +442,8 @@ char const* const sml_Names::kCommand_GetInitialTimeTag     = "initial_time_tag"
 char const* const sml_Names::kCommand_OutputInit            = "output_init" ;
 char const* const sml_Names::kCommand_ConvertIdentifier     = "convert_identifier";
 char const* const sml_Names::kCommand_GetListenerPort       = "get_listener_port";
+char const* const sml_Names::kCommand_SetDatamap             = "set_datamap";
+char const* const sml_Names::kCommand_GetDatamap             = "get_datamap";
 
 // command line interface
 char const* const sml_Names::kCommand_CommandLine        = "cmdline" ;

@@ -203,6 +203,7 @@ namespace sml
             AgentRunCallback*   m_pAgentRunCallback ;
             
             WmeMap          m_KernelTimeTagToWmeMap ; // Kernel time tag to kernel wme
+            std::string     m_DatamapJSON ; // Raw .vsa.json project contents, set via SetDatamap
             
             void AddWmeToWmeMap(int64_t clientTimeTag, wme* w);
             wme* FindWmeFromKernelTimetag(uint64_t timetag);
@@ -334,6 +335,19 @@ namespace sml
             agent* GetSoarAgent()
             {
                 return m_agent ;
+            }
+
+            // Holds the agent's VisualSoar project (.vsa.json) contents in memory
+            // so remote SML clients (e.g. an MCP server) can retrieve the datamap
+            // and agent purpose over the wire instead of needing filesystem access
+            // to the machine the kernel is running on.
+            void SetDatamapJSON(const std::string& json)
+            {
+                m_DatamapJSON = json ;
+            }
+            const std::string& GetDatamapJSON() const
+            {
+                return m_DatamapJSON ;
             }
             KernelSML* GetKernelSML()
             {
