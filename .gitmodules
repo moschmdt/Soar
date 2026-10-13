@@ -1,0 +1,3 @@
+[submodule "Agents"]
+	path = Agents
+	url = git@github.com:SoarGroup/Agents.git
