@@ -32,10 +32,15 @@ namespace cli
                 const std::string& directory = argv[2];
                 std::string smem_path;
                 std::string epmem_path;
+                bool drop_chunker_state = false;
 
                 for (size_t i = 3; i < argv.size(); i++)
                 {
-                    if ((argv[i] == "--smem-path" || argv[i] == "--epmem-path") && i + 1 < argv.size())
+                    if (argv[i] == "--without-chunker-state")
+                    {
+                        drop_chunker_state = true;
+                    }
+                    else if ((argv[i] == "--smem-path" || argv[i] == "--epmem-path") && i + 1 < argv.size())
                     {
                         (argv[i] == "--smem-path" ? smem_path : epmem_path) = argv[i + 1];
                         i++;
@@ -49,11 +54,15 @@ namespace cli
                 {
                     return cli.SetError("--smem-path and --epmem-path are only valid for 'snapshot load'.");
                 }
+                if (op != "save" && drop_chunker_state)
+                {
+                    return cli.SetError("--without-chunker-state is only valid for 'snapshot save'.");
+                }
                 if (op != "save" && op != "load" && op != "info")
                 {
                     return cli.SetError("Unknown snapshot operation '" + op + "'.\n" + GetSyntax());
                 }
-                return cli.DoSnapshot(op, directory, smem_path, epmem_path);
+                return cli.DoSnapshot(op, directory, smem_path, epmem_path, drop_chunker_state);
             }
 
             SnapshotCommand& operator=(const SnapshotCommand&) = delete;

@@ -271,6 +271,9 @@ bool save_databases(agent* thisAgent, const std::string& dir, nlohmann::json& ma
                 return false;
             }
             j["present"] = true;
+            smem_stat_container* st = thisAgent->SMem->get_statistics();
+            j["stats"] = {{"retrievals", st->retrievals->get_value()}, {"queries", st->queries->get_value()}, {"stores", st->stores->get_value()},
+                          {"act_updates", st->act_updates->get_value()}, {"trajectories_total", st->trajectories_total->get_value()}};
             j["database"] = settings->database->get_string();
             j["path"] = settings->path->get_string();
             j["append"] = settings->append_db->get_string();
@@ -296,6 +299,11 @@ bool save_databases(agent* thisAgent, const std::string& dir, nlohmann::json& ma
                 return false;
             }
             j["present"] = true;
+            epmem_stat_container* st = thisAgent->EpMem->epmem_stats;
+            j["stats"] = {{"ncbr", st->ncbr->get_value()}, {"cbr", st->cbr->get_value()}, {"nexts", st->nexts->get_value()},
+                          {"prevs", st->prevs->get_value()}, {"ncb_wmes", st->ncb_wmes->get_value()}, {"qry_pos", st->qry_pos->get_value()},
+                          {"qry_neg", st->qry_neg->get_value()}, {"qry_ret", static_cast<int64_t>(st->qry_ret->get_value())},
+                          {"qry_card", st->qry_card->get_value()}, {"qry_lits", st->qry_lits->get_value()}};
             j["database"] = params->database->get_string();
             j["path"] = params->path->get_string();
             j["append"] = params->append_db->get_string();
@@ -395,6 +403,16 @@ bool load_databases(agent* thisAgent, const std::string& dir, const nlohmann::js
             err = "Could not restore semantic memory database.";
             return false;
         }
+        if (j.contains("stats"))
+        {
+            smem_stat_container* st = thisAgent->SMem->get_statistics();
+            const nlohmann::json& v = j["stats"];
+            st->retrievals->set_value(v.at("retrievals").get<int64_t>());
+            st->queries->set_value(v.at("queries").get<int64_t>());
+            st->stores->set_value(v.at("stores").get<int64_t>());
+            st->act_updates->set_value(v.at("act_updates").get<int64_t>());
+            st->trajectories_total->set_value(v.at("trajectories_total").get<int64_t>());
+        }
     }
 
     /* Episodic memory */
@@ -421,6 +439,21 @@ bool load_databases(agent* thisAgent, const std::string& dir, const nlohmann::js
         {
             err = "Could not restore episodic memory database.";
             return false;
+        }
+        if (j.contains("stats"))
+        {
+            epmem_stat_container* st = thisAgent->EpMem->epmem_stats;
+            const nlohmann::json& v = j["stats"];
+            st->ncbr->set_value(v.at("ncbr").get<int64_t>());
+            st->cbr->set_value(v.at("cbr").get<int64_t>());
+            st->nexts->set_value(v.at("nexts").get<int64_t>());
+            st->prevs->set_value(v.at("prevs").get<int64_t>());
+            st->ncb_wmes->set_value(v.at("ncb_wmes").get<int64_t>());
+            st->qry_pos->set_value(v.at("qry_pos").get<int64_t>());
+            st->qry_neg->set_value(v.at("qry_neg").get<int64_t>());
+            st->qry_ret->set_value(v.at("qry_ret").get<int64_t>());
+            st->qry_card->set_value(v.at("qry_card").get<int64_t>());
+            st->qry_lits->set_value(v.at("qry_lits").get<int64_t>());
         }
     }
     /* Operator explanation */

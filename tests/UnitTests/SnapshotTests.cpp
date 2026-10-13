@@ -235,6 +235,26 @@ sp {reward*right
    (<rew> ^value -1)}
 )";
 
+/* Asks semantic memory for an object and, once episodes exist, episodic memory for the first one */
+const char *kMemoryAgent = R"(
+sp {ask*smem
+   (state <s> ^smem.command <c>)
+-->
+   (<c> ^query <q>)
+   (<q> ^name alice)}
+
+sp {ask*epmem
+   (state <s> ^epmem.present-id {<t> > 3} ^epmem.command <c>)
+-->
+   (<c> ^retrieve 2)}
+
+sp {propose*count
+   (state <s> ^superstate nil)
+-->
+   (<s> ^operator <o> +)
+   (<o> ^name tick)}
+)";
+
 /* Reads the input link and answers on the output link */
 const char *kIoAgent = R"(
 sp {read*input
@@ -532,6 +552,53 @@ TEST_F(SnapshotTest, SemanticAndEpisodicMemoryAreRestored) {
   EXPECT_GE(std::stoi(m[1]), 6);
 }
 
+/* Results of retrievals stay in working memory until the next command: long-term identifiers, the
+ * architectural instantiations that created them and the lists the architecture clears them with */
+TEST_F(SnapshotTest, RetrievalResultsInWorkingMemoryAreRestored) {
+  auto state = [](Session &s) {
+    s.run("run 1 -p");
+    /* the memory usage of sqlite depends on the process, everything else has to match */
+    std::string text = s.wm_dump() + s.run("smem --stats") + s.run("epmem --stats");
+    return std::regex_replace(text, std::regex(R"(Memory (Usage|Highwater):[^\n]*\n)"), "");
+  };
+  bool saw_lti = false;
+  bool saw_episode = false;
+  int saved = 0;
+  for (int phases = 1; phases <= 30; phases++) {
+    const std::string name = "mem" + std::to_string(phases);
+    std::vector<std::string> original;
+    {
+      Session s;
+      s.run("smem --enable");
+      s.run("smem --add { (<a> ^name alice ^age 5 ^friend <b>) (<b> ^name bob) }");
+      s.run("epmem --enable");
+      s.source(kMemoryAgent);
+      s.run("run " + std::to_string(phases) + " -p");
+      s.run("snapshot save " + path(name));
+      if (!s.ok()) {
+        ASSERT_NE(s.last_error.find("middle of a phase"), std::string::npos) << "phase " << phases << ": " << s.last_error;
+        continue;
+      }
+      saved++;
+      for (int i = 0; i < 6; i++) {
+        original.push_back(state(s));
+        saw_lti |= original.back().find("^retrieved") != std::string::npos;
+        saw_episode |= original.back().find("^retrieved") != std::string::npos &&
+                       original.back().find("memory-id") != std::string::npos;
+      }
+    }
+    Session loaded;
+    loaded.run("snapshot load " + path(name));
+    ASSERT_TRUE(loaded.ok()) << "phase " << phases << ": " << loaded.last_error;
+    for (int i = 0; i < 6; i++) {
+      EXPECT_EQ(state(loaded), original[i]) << "diverged " << (i + 1) << " phases after a snapshot taken after phase " << phases;
+    }
+  }
+  EXPECT_GT(saved, 15);
+  EXPECT_TRUE(saw_lti) << "no long-term identifier was ever in working memory";
+  EXPECT_TRUE(saw_episode) << "no episode was ever retrieved";
+}
+
 TEST_F(SnapshotTest, SettingsAreRestored) {
   {
     Session s;
@@ -706,6 +773,49 @@ TEST_F(SnapshotTest, SubstatesWithChunkingAreRefusedAndLeaveNothingBehind) {
     }
   }
   EXPECT_TRUE(refused);
+}
+
+TEST_F(SnapshotTest, SubstatesWithChunkingCanBeSavedWithoutChunkerState) {
+  int phases = 1;
+  std::string plain_error;
+  for (; phases <= 30; phases++) {
+    Session s;
+    s.source(kTieAgent);
+    s.run("chunk always");
+    s.run("run " + std::to_string(phases) + " -p");
+    s.run("snapshot save " + path("probe"));
+    if (!s.ok()) {
+      plain_error = s.last_error;
+      break;
+    }
+    fs::remove_all(path("probe"));
+  }
+  ASSERT_LE(phases, 30) << "the agent never had a substate while chunking";
+  EXPECT_NE(plain_error.find("--without-chunker-state"), std::string::npos) << plain_error;
+
+  std::string expected;
+  {
+    Session s;
+    s.source(kTieAgent);
+    s.run("chunk always");
+    s.run("run " + std::to_string(phases) + " -p");
+    s.run("snapshot save " + path("snap") + " --without-chunker-state");
+    ASSERT_TRUE(s.ok()) << s.last_error;
+    s.run("chunk never");
+    for (int i = 0; i < 8; i++) {
+      s.run("run 1 -p");
+    }
+    expected = s.wm_dump();
+  }
+  Session loaded;
+  std::string message = loaded.run("snapshot load " + path("snap"));
+  ASSERT_TRUE(loaded.ok()) << loaded.last_error;
+  EXPECT_NE(message.find("chunking was on"), std::string::npos) << message;
+  EXPECT_NE(loaded.run("chunk").find("never"), std::string::npos);
+  for (int i = 0; i < 8; i++) {
+    loaded.run("run 1 -p");
+  }
+  EXPECT_EQ(loaded.wm_dump(), expected);
 }
 
 TEST_F(SnapshotTest, SavingOverAnExistingSnapshotIsRefused) {

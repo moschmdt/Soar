@@ -137,7 +137,8 @@ public:
               const std::string *pArg2 = 0, const std::string *pArg3 = 0);
   bool DoSP(const std::string &production);
   bool DoSnapshot(const std::string &op, const std::string &directory,
-                  const std::string &smemPath, const std::string &epmemPath);
+                  const std::string &smemPath, const std::string &epmemPath,
+                  bool dropChunkerState = false);
   bool DoSRand(uint32_t *pSeed = 0);
   bool DoStats(const StatsBitset &options, int sort = 0);
   bool DoSVS(const std::vector<std::string> &args);

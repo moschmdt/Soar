@@ -49,6 +49,9 @@ class SMem_Manager
 
         bool enabled();
         smem_param_container* get_settings() { return settings; }
+        smem_stat_container* get_statistics() { return statistics; }
+        /* Snapshot support: marks an identifier as the working memory copy of a long-term identifier */
+        void restore_lti(Symbol* sti, uint64_t lti_id);
         void go(bool store_only);
         void clean_up_for_agent_deletion();
         bool clear();

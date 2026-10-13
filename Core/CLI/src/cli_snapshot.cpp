@@ -55,7 +55,7 @@ bool read_manifest(const std::filesystem::path& dir, nlohmann::json& manifest, s
 }
 }  // namespace
 
-bool CommandLineInterface::DoSnapshot(const std::string& op, const std::string& directory, const std::string& smemPath, const std::string& epmemPath)
+bool CommandLineInterface::DoSnapshot(const std::string& op, const std::string& directory, const std::string& smemPath, const std::string& epmemPath, bool dropChunkerState)
 {
     agent* thisAgent = m_pAgentSML->GetSoarAgent();
     std::filesystem::path dir(directory);
@@ -95,7 +95,7 @@ bool CommandLineInterface::DoSnapshot(const std::string& op, const std::string& 
 
         /* Working memory first. It reads the agent without changing it and refuses agents that are in a
          * state a snapshot cannot represent, so nothing has been written yet when it does. */
-        if (!soar::snapshot::save_working_memory(thisAgent, manifest["working_memory"], err))
+        if (!soar::snapshot::save_working_memory(thisAgent, manifest["working_memory"], err, dropChunkerState))
         {
             return SetError("Cannot save working memory: " + err);
         }
@@ -258,6 +258,20 @@ bool CommandLineInterface::DoSnapshot(const std::string& op, const std::string& 
         }
     }
 
+    /* A snapshot saved with --without-chunker-state has substates without the chunker's identity information */
+    if (manifest.contains("working_memory") && manifest["working_memory"].value("chunking_dropped", false))
+    {
+        std::vector<std::string> never = {"chunk", "never"};
+        std::string oldResult(m_Result.str());
+        const bool ok = m_Parser.handle_command(never);
+        m_Result.str("");
+        m_Result << oldResult;
+        if (!ok)
+        {
+            return SetError("Could not turn chunking off.");
+        }
+    }
+
     /* Long-term memories */
     if (!soar::snapshot::load_databases(thisAgent, directory, manifest, options, err))
     {
@@ -279,6 +293,12 @@ bool CommandLineInterface::DoSnapshot(const std::string& op, const std::string& 
         }
     }
 
+    if (manifest.contains("working_memory") && manifest["working_memory"].value("chunking_dropped", false))
+    {
+        PrintCLIMessage(("Snapshot loaded from " + directory +
+                         ".\nNote: chunking was on when it was saved. The states that were open then have no chunker information, so chunking is now off ('chunk never'); turn it on again once they are gone.").c_str());
+        return true;
+    }
     PrintCLIMessage(("Snapshot loaded from " + directory).c_str());
     return true;
 }

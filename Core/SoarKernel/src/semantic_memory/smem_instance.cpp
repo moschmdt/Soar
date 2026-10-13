@@ -134,6 +134,13 @@ void SMem_Manager::add_triple_to_recall_buffer(symbol_triple_list& my_list, Symb
     my_list.push_back(new_triple);
 }
 
+void SMem_Manager::restore_lti(Symbol* sti, uint64_t lti_id)
+{
+    sti->id->LTI_ID = lti_id;
+    sti->id->smem_valid = smem_validation;
+    sti->update_cached_lti_print_str();
+}
+
 void SMem_Manager::clear_instance_mappings()
 {
     lti_to_sti_map.clear();

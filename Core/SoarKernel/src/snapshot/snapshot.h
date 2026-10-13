@@ -80,7 +80,7 @@ bool load_databases(agent* thisAgent, const std::string& dir, const nlohmann::js
 /* Working memory, preferences, instantiations and the counters that generate identifiers
  * and timetags. Saving requires an agent that is stopped between phases with only a top
  * state. Loading requires a pristine agent whose rules are already loaded. */
-bool save_working_memory(agent* thisAgent, nlohmann::json& out, std::string& err);
+bool save_working_memory(agent* thisAgent, nlohmann::json& out, std::string& err, bool drop_chunker_state = false);
 bool load_working_memory(agent* thisAgent, const nlohmann::json& in, std::string& err);
 
 }  // namespace snapshot

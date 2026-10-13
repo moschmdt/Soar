@@ -80,7 +80,7 @@ json symbol_to_json(Symbol* s)
     switch (s->symbol_type)
     {
         case IDENTIFIER_SYMBOL_TYPE:
-            return json::array({"i", std::string(1, s->id->name_letter), s->id->name_number, static_cast<int>(s->id->level)});
+            return json::array({"i", std::string(1, s->id->name_letter), s->id->name_number, static_cast<int>(s->id->level), s->id->LTI_ID});
         case STR_CONSTANT_SYMBOL_TYPE:
             return json::array({"s", std::string(s->sc->name)});
         case INT_CONSTANT_SYMBOL_TYPE:
@@ -142,6 +142,10 @@ class SymbolHolder
             {
                 const goal_stack_level level = static_cast<goal_stack_level>(j.size() > 3 ? j.at(3).get<int>() : TOP_GOAL_LEVEL);
                 s = thisAgent->symbolManager->make_new_identifier(letter, level, number, false);
+                if (j.size() > 4 && j.at(4).get<uint64_t>() != 0)
+                {
+                    thisAgent->SMem->restore_lti(s, j.at(4).get<uint64_t>());
+                }
             }
         }
         else if (kind == "s")
@@ -468,6 +472,9 @@ json save_goal(agent* a, Symbol* g)
     r["prev_op_rl_rules"] = previous;
     j["rl"] = r;
 
+    /* Results of retrievals that the architecture removes itself when the next command comes */
+    j["smem_wmes"] = json::array();
+    j["epmem_wmes"] = json::array();
     if (g->id->gds)
     {
         json gds = json::array();
@@ -491,7 +498,7 @@ json save_goal(agent* a, Symbol* g)
 class Saver
 {
   public:
-    Saver(agent* a, std::string& err) : a(a), err(err) {}
+    Saver(agent* a, std::string& err, bool drop_chunker_state) : a(a), err(err), drop_chunker_state(drop_chunker_state) {}
 
     bool run(json& out)
     {
@@ -544,13 +551,23 @@ class Saver
         }
 
         out["version"] = 2;
+        out["chunking_dropped"] = drop_chunker_state && a->top_goal->id->lower_goal && a->explanationBasedChunker->ebc_settings[SETTING_EBC_LEARNING_ON];
         out["scalars"] = save_scalars(a);
         out["context_changed"] = level_of(a->highest_goal_whose_context_changed);
 
         json goal_array = json::array();
         for (Symbol* g = a->top_goal; g; g = g->id->lower_goal)
         {
-            goal_array.push_back(save_goal(a, g));
+            json jg = save_goal(a, g);
+            for (preference* p : *g->id->smem_info->smem_wmes)
+            {
+                jg["smem_wmes"].push_back(pref_index.at(p));
+            }
+            for (preference* p : *g->id->epmem_info->epmem_wmes)
+            {
+                jg["epmem_wmes"].push_back(pref_index.at(p));
+            }
+            goal_array.push_back(jg);
         }
         out["goals"] = goal_array;
 
@@ -637,6 +654,7 @@ class Saver
   private:
     agent* a;
     std::string& err;
+    bool drop_chunker_state;
 
     std::vector<wme*> wmes;
     std::unordered_map<wme*, int> wme_index;
@@ -694,21 +712,22 @@ class Saver
         {
             return fail("RL apoptosis (rule decay) is enabled, its state cannot be saved yet.");
         }
-        if (a->top_goal->id->lower_goal && a->explanationBasedChunker->ebc_settings[SETTING_EBC_LEARNING_ON])
+        if (a->top_goal->id->lower_goal && a->explanationBasedChunker->ebc_settings[SETTING_EBC_LEARNING_ON] && !drop_chunker_state)
         {
-            return fail("Chunking is enabled and the agent has substates. The chunker's identity information is not saved yet, turn chunking off ('chunk never') to save.");
+            return fail("Chunking is enabled and the agent has substates. The chunker's identity information is not saved yet. "
+                        "Turn chunking off ('chunk never') to save, or use --without-chunker-state to save anyway and load with chunking off.");
         }
         for (Symbol* g = a->top_goal; g; g = g->id->lower_goal)
         {
             goals.insert(g);
-            if (!g->id->smem_info->smem_wmes->empty() || !g->id->epmem_info->epmem_wmes->empty())
-            {
-                return fail("Working memory contains results of a long-term memory retrieval, which cannot be saved yet.");
-            }
         }
         for (wme* w = a->all_wmes_in_rete; w; w = w->rete_next)
         {
             rete_set.insert(w);
+            if (w->id->id->LTI_ID && a->SMem->get_settings()->spreading->get_value() == on)
+            {
+                return fail("Semantic memory spreading activation is on and long-term identifiers are in working memory, the spreading state cannot be saved yet.");
+            }
         }
         return true;
     }
@@ -806,12 +825,6 @@ class Saver
 
     void process_identifier(Symbol* id)
     {
-        if (id->id->LTI_ID)
-        {
-            fail("Working memory contains long-term identifiers (@" + std::to_string(id->id->LTI_ID) + "), which cannot be saved yet.");
-            return;
-        }
-
         json rec;
         rec["id"] = symbol_to_json(id);
         for (wme* w = id->id->input_wmes; w; w = w->next)
@@ -913,6 +926,14 @@ class Saver
         for (Symbol* g = a->top_goal; g; g = g->id->lower_goal)
         {
             add_identifier(g);
+            for (preference* p : *g->id->smem_info->smem_wmes)
+            {
+                add_pref(p);
+            }
+            for (preference* p : *g->id->epmem_info->epmem_wmes)
+            {
+                add_pref(p);
+            }
         }
         for (int t = 0; t < NUM_PRODUCTION_TYPES; t++)
         {
@@ -2165,6 +2186,15 @@ class Loader
             sm->last_cmd_count[0] = g.at("smem_last_cmd_count").at(0).get<uint64_t>();
             sm->last_cmd_count[1] = g.at("smem_last_cmd_count").at(1).get<uint64_t>();
 
+            for (const json& index : g.at("smem_wmes"))
+            {
+                sm->smem_wmes->push_back(prefs.at(index.get<size_t>()));
+            }
+            for (const json& index : g.at("epmem_wmes"))
+            {
+                e->epmem_wmes->push_back(prefs.at(index.get<size_t>()));
+            }
+
             const json& r = g.at("rl");
             rl_data* rl = goal->id->rl_info;
             rl->previous_q = r.at("previous_q").get<double>();
@@ -2240,9 +2270,9 @@ class Loader
 
 }  // namespace
 
-bool save_working_memory(agent* thisAgent, json& out, std::string& err)
+bool save_working_memory(agent* thisAgent, json& out, std::string& err, bool drop_chunker_state)
 {
-    Saver saver(thisAgent, err);
+    Saver saver(thisAgent, err, drop_chunker_state);
     try
     {
         return saver.run(out);
