@@ -69,6 +69,8 @@
 #include <smem_settings.cpp>
 #include <smem_store.cpp>
 #include <smem_timers.cpp>
+#include <snapshot.cpp>
+#include <snapshot_wm.cpp>
 #include <soar_db.cpp>
 #include <soar_instance.cpp>
 #include <soar_module.cpp>

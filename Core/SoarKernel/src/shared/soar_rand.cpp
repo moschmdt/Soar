@@ -38,3 +38,20 @@ void SoarSeedRNG(const uint32_t seed)
 {
     gSoarRand.seed(seed);
 }
+
+void SoarSaveRNGState(std::vector<uint32_t>& state)
+{
+    state.assign(MTRand::SAVE, 0);
+    gSoarRand.save(state.data());
+}
+
+bool SoarLoadRNGState(const std::vector<uint32_t>& state)
+{
+    if (state.size() != MTRand::SAVE)
+    {
+        return false;
+    }
+    std::vector<uint32_t> copy(state);
+    gSoarRand.load(copy.data());
+    return true;
+}

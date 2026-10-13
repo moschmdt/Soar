@@ -16,6 +16,7 @@
 #include "src/cli_rl.cpp"
 #include "src/cli_run.cpp"
 #include "src/cli_smem.cpp"
+#include "src/cli_snapshot.cpp"
 #include "src/cli_soar.cpp"
 #include "src/cli_sp.cpp"
 #include "src/cli_stats.cpp"

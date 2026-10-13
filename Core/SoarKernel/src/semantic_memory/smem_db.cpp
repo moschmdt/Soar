@@ -879,6 +879,13 @@ void SMem_Manager::init_db()
         // temporary queries for one-time init actions
         soar_module::sqlite_statement* temp_q = NULL;
 
+        // A snapshot load pre-populated the database: it is not a blank slate
+        const bool restored_from_snapshot = DB->was_restored();
+        if (restored_from_snapshot)
+        {
+            tabula_rasa = false;
+        }
+
         // If the database is on file, make sure the database contents use the current schema
         // If it does not, switch to memory-based database
 
@@ -1069,7 +1076,7 @@ void SMem_Manager::init_db()
         // setup common structures/queries
         SQL = new smem_statement_container(thisAgent);
 
-        if (tabula_rasa || (settings->append_db->get_value() == off))
+        if (!restored_from_snapshot && (tabula_rasa || (settings->append_db->get_value() == off)))
         {
             SQL->structure();
         }
@@ -1078,7 +1085,7 @@ void SMem_Manager::init_db()
         SQL->prepare();
 
         // initialize persistent variables
-        if (tabula_rasa || (settings->append_db->get_value() == off))
+        if (!restored_from_snapshot && (tabula_rasa || (settings->append_db->get_value() == off)))
         {
             SQL->begin->execute(soar_module::op_reinit);
             {
@@ -1220,6 +1227,11 @@ void SMem_Manager::attach()
     {
         init_db();
     }
+}
+
+void SMem_Manager::set_pending_restore(const char* file_name)
+{
+    DB->set_pending_restore(file_name);
 }
 
 bool SMem_Manager::backup_db(const char* file_name, std::string* err)

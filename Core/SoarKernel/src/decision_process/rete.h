@@ -56,6 +56,7 @@
 
 #include <stdio.h>  // Needed for FILE token below
 #include "kernel.h"
+#include <vector>
 
 extern void abort_with_fatal_error_noagent(const char* msg);
 
@@ -388,6 +389,12 @@ extern byte add_production_to_rete(agent* thisAgent, production* p, condition* l
 extern void excise_production_from_rete(agent* thisAgent, production* p);
 
 extern void add_wme_to_rete(agent* thisAgent, wme* w);
+
+/* Snapshot support: the timetags of the wmes matched by the positive conditions
+ * of a production match, in condition order (top to bottom). */
+extern void get_match_timetags(struct rete_node_struct* p_node, struct token_struct* tok, wme* w, std::vector<uint64_t>& timetags);
+/* Snapshot support: removes a pending assertion from every list it is on and frees it. */
+extern void discard_assertion(agent* thisAgent, struct ms_change_struct* msc);
 extern void remove_wme_from_rete(agent* thisAgent, wme* w);
 
 void retesave_eight_bytes(uint64_t w, FILE* f);

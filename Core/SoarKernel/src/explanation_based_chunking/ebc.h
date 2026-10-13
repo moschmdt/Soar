@@ -62,6 +62,9 @@ class Explanation_Based_Chunker
         uint64_t    get_new_inst_id()               { increment_counter(inst_id_counter); return inst_id_counter; };
         uint64_t    get_new_prod_id()               { increment_counter(prod_id_counter); return prod_id_counter; };
         uint64_t    get_instantiation_count()       { return inst_id_counter; };
+        void        set_instantiation_count(uint64_t c) { inst_id_counter = c; };
+        uint64_t    get_production_count()          { return prod_id_counter; };
+        void        set_production_count(uint64_t c) { prod_id_counter = c; };
         uint64_t    get_new_inst_identity_id()       { increment_counter(inst_identity_counter); return inst_identity_counter; };
         uint64_t    get_new_identity_id()           { increment_counter(identity_counter); return identity_counter; };
         void        reset_identity_counter()        {identity_counter = 0; };
@@ -102,6 +105,8 @@ class Explanation_Based_Chunker
          * based on the global learning settings and whether the state chunky */
         bool set_learning_for_instantiation(instantiation* inst);
         void set_rule_type(ebc_rule_type pRuleType) {m_rule_type = pRuleType; };
+        /* Snapshot support: the counters that name and limit learned rules */
+        uint64_t* naming_counters(int i) { uint64_t* c[4] = {&chunk_naming_counter, &justification_naming_counter, &chunks_this_d_cycle, &justifications_this_d_cycle}; return c[i]; }
         void reset_chunks_this_d_cycle() { chunks_this_d_cycle = 0; justifications_this_d_cycle = 0;};
 
 

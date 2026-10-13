@@ -32,6 +32,7 @@
 
 #include <string>
 #include <unordered_set>
+#include <vector>
 
 /* Forward declarations using the actual struct names from the codebase */
 typedef struct agent_struct agent;
@@ -87,6 +88,16 @@ public:
   void record_decision(agent *thisAgent, slot *s, Symbol *goal,
                        preference *winner, /* NIL if impasse */
                        byte impasse_type);
+
+  /* Snapshot support: the tracking configuration and the recorded decisions */
+  void get_tracking(bool &track_all, std::vector<std::string> &tracked,
+                    std::vector<std::string> &excluded) const;
+  void set_tracking(bool track_all, const std::vector<std::string> &tracked,
+                    const std::vector<std::string> &excluded);
+  bool has_database() const;
+  bool backup_db(const char *file_name, std::string *err);
+  /* Opens the database and fills it from the given file, only valid while it is not open yet */
+  bool restore_db(const char *file_name);
 
   /* Query / print */
   void print_decisions(agent *thisAgent, const std::string &name) const;

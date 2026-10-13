@@ -48,6 +48,7 @@ class SMem_Manager
         ~SMem_Manager() {};
 
         bool enabled();
+        smem_param_container* get_settings() { return settings; }
         void go(bool store_only);
         void clean_up_for_agent_deletion();
         bool clear();
@@ -60,6 +61,8 @@ class SMem_Manager
         void reset(Symbol* state);
         void reset_id_counters() { lti_id_counter = (get_max_lti_id() > settings->initial_variable_id->get_value() ? get_max_lti_id() : settings->initial_variable_id->get_value()-1); };
         bool backup_db(const char* file_name, std::string* err);
+        /* Snapshot load: populate the database from this file when it is next opened */
+        void set_pending_restore(const char* file_name);
         bool export_smem(uint64_t lti_id, std::string& result_text, std::string** err_msg);
         void close();
 

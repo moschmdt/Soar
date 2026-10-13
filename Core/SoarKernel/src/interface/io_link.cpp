@@ -740,6 +740,18 @@ void deallocate_io_wme_list(agent* thisAgent, io_wme* iw)
 
 /* Struct used to pass output data to callback functions */
 
+void io_mark_output_links_reported(agent* thisAgent)
+{
+    for (output_link* ol = thisAgent->existing_output_links; ol != NIL; ol = ol->next)
+    {
+        if (ol->status == NEW_OL_STATUS)
+        {
+            calculate_output_link_tc_info(thisAgent, ol);
+            ol->status = UNCHANGED_OL_STATUS;
+        }
+    }
+}
+
 void do_output_cycle(agent* thisAgent)
 {
     output_link* ol, *next_ol;

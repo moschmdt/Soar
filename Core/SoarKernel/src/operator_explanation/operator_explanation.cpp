@@ -167,6 +167,42 @@ void OperatorExplanationManager::init_db() {
   stmts->prepare();
 }
 
+bool OperatorExplanationManager::has_database() const {
+  return db->get_status() == soar_module::connected;
+}
+
+bool OperatorExplanationManager::backup_db(const char *file_name,
+                                           std::string *err) {
+  return db->backup(file_name, err);
+}
+
+bool OperatorExplanationManager::restore_db(const char *file_name) {
+  if (db->get_status() != soar_module::disconnected) {
+    return false;
+  }
+  db->set_pending_restore(file_name);
+  init_db();
+  return db->get_status() == soar_module::connected && db->was_restored();
+}
+
+void OperatorExplanationManager::get_tracking(
+    bool &track_all, std::vector<std::string> &tracked,
+    std::vector<std::string> &excluded) const {
+  track_all = track_all_operators;
+  tracked.assign(tracked_names.begin(), tracked_names.end());
+  excluded.assign(excluded_names.begin(), excluded_names.end());
+}
+
+void OperatorExplanationManager::set_tracking(
+    bool track_all, const std::vector<std::string> &tracked,
+    const std::vector<std::string> &excluded) {
+  track_all_operators = track_all;
+  tracked_names.clear();
+  tracked_names.insert(tracked.begin(), tracked.end());
+  excluded_names.clear();
+  excluded_names.insert(excluded.begin(), excluded.end());
+}
+
 /* -----------------------------------------------------------------------
    Tracking
    ----------------------------------------------------------------------- */

@@ -33,6 +33,25 @@ namespace soar_module
             set_errno(sqlite_err);
             set_errmsg(NULL);
 
+            restored = false;
+            if (!pending_restore.empty())
+            {
+                std::string restore_err;
+                std::string restore_file;
+                restore_file.swap(pending_restore);
+                if (restore(restore_file.c_str(), &restore_err))
+                {
+                    restored = true;
+                }
+                else
+                {
+                    set_status(problem);
+                    set_errno(SQLITE_ERROR);
+                    set_errmsg(restore_err.c_str());
+                    return;
+                }
+            }
+
             #ifdef DEBUG_SQL_PROFILE
                 sqlite3_profile(my_db, &profile_sql, NULL);
             #endif
@@ -56,6 +75,64 @@ namespace soar_module
             sqlite3_close(my_db);
             set_status(disconnected);
         }
+    }
+
+    bool sqlite_database::restore(const char* file_name, std::string* err)
+    {
+        sqlite3* source_db = NULL;
+        bool return_val = false;
+
+        err->clear();
+
+        if (get_status() != connected)
+        {
+            err->assign("Database is not currently connected.");
+            return false;
+        }
+
+        int sqlite_err = sqlite3_open_v2(file_name, &source_db, SQLITE_OPEN_READONLY, NULL);
+        if (sqlite_err == SQLITE_OK)
+        {
+            // Backing up into an in-memory database requires identical page sizes.
+            // The destination is still empty, so it is safe to adopt the source's.
+            sqlite3_stmt* ps = NULL;
+            if (sqlite3_prepare_v2(source_db, "PRAGMA page_size", -1, &ps, NULL) == SQLITE_OK)
+            {
+                if (sqlite3_step(ps) == SQLITE_ROW)
+                {
+                    std::string pragma = "PRAGMA page_size = " + std::to_string(sqlite3_column_int(ps, 0));
+                    sqlite3_exec(my_db, pragma.c_str(), NULL, NULL, NULL);
+                }
+                sqlite3_finalize(ps);
+            }
+
+            sqlite3_backup* backup_h = sqlite3_backup_init(my_db, "main", source_db, "main");
+            if (backup_h)
+            {
+                sqlite3_backup_step(backup_h, -1);
+                sqlite3_backup_finish(backup_h);
+            }
+
+            if (sqlite3_errcode(my_db) == SQLITE_OK)
+            {
+                return_val = true;
+            }
+            else
+            {
+                err->assign("Error during restore: ");
+                err->append(sqlite3_errmsg(my_db));
+            }
+        }
+        else
+        {
+            err->assign("Error opening snapshot database file: ");
+            err->append(source_db ? sqlite3_errmsg(source_db) : "unknown error");
+        }
+        if (source_db)
+        {
+            sqlite3_close(source_db);
+        }
+        return return_val;
     }
 
     bool sqlite_database::backup(const char* file_name, std::string* err)

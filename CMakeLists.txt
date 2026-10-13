@@ -66,6 +66,7 @@ file(GLOB_RECURSE HEADERS
   "Core/SoarKernel/src/reinforcement_learning/*.h"
   "Core/SoarKernel/src/semantic_memory/*.h"
   "Core/SoarKernel/src/shared/*.h"
+  "Core/SoarKernel/src/snapshot/*.h"
   "Core/SoarKernel/src/soar_representation/*.h"
   "Core/SoarKernel/src/visualizer/*.h"
   "Core/shared/Export.h"
@@ -109,6 +110,7 @@ target_include_directories(${PROJECT_NAME}_lib PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Core/SoarKernel/src/reinforcement_learning>
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Core/SoarKernel/src/semantic_memory>
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Core/SoarKernel/src/shared>
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Core/SoarKernel/src/snapshot>
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Core/SoarKernel/src/soar_representation>
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Core/SoarKernel/src/visualizer>
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Core/shared>

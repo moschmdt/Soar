@@ -26,6 +26,7 @@
 #include "working_memory.h"
 #include "xml.h"
 
+#include <algorithm>
 #include <cassert>
 #include <sstream>
 #include <stdlib.h>
@@ -952,6 +953,48 @@ bool any_i_assertions_or_retractions_ready(agent* thisAgent)
  * restore_postponed_assertions: replaces the postponed assertions back on
  * the assertion lists.
  */
+void get_match_timetags(rete_node* p_node, token* tok, wme* w, std::vector<uint64_t>& timetags)
+{
+    token* current_token = tok;
+    wme* current_wme = w;
+    rete_node* current_node = p_node->parent;
+
+    /* Same walk as the one p_node_left_addition uses to compare a match with an instantiation */
+    while (current_node->node_type != DUMMY_TOP_BNODE)
+    {
+        if (bnode_is_positive(current_node->node_type))
+        {
+            timetags.push_back(current_wme ? current_wme->timetag : 0);
+        }
+        current_node = real_parent_node(current_node);
+        current_wme = current_token->w;
+        current_token = current_token->parent;
+    }
+    std::reverse(timetags.begin(), timetags.end());
+}
+
+void discard_assertion(agent* thisAgent, ms_change* msc)
+{
+    /* An assertion is on exactly one of the two global lists, find out which one */
+    ms_change* head = msc;
+    while (head->prev)
+    {
+        head = head->prev;
+    }
+    if (head == thisAgent->ms_o_assertions)
+    {
+        remove_from_dll(thisAgent->ms_o_assertions, msc, next, prev);
+        remove_from_dll(msc->goal->id->ms_o_assertions, msc, next_in_level, prev_in_level);
+    }
+    else
+    {
+        remove_from_dll(thisAgent->ms_i_assertions, msc, next, prev);
+        remove_from_dll(msc->goal->id->ms_i_assertions, msc, next_in_level, prev_in_level);
+    }
+    remove_from_dll(msc->p_node->b.p.tentative_assertions, msc, next_of_node, prev_of_node);
+    thisAgent->memoryManager->free_with_pool(MP_ms_change, msc);
+}
+
 bool postpone_assertion(agent* thisAgent, production** prod, struct token_struct** tok, wme** w)
 {
     ms_change* msc = NIL;
@@ -6932,18 +6975,41 @@ void reteload_free_symbol_table(agent* thisAgent)
    Reteload_free_am_table() frees up the table when we're done.
 ---------------------------------------------------------------------- */
 
+/* Justifications test identifiers, which a rete net cannot represent. Only justifications can have
+ * alpha memories like that, so these memories are left out together with the nodes below them. */
+static bool alpha_mem_has_identifier(alpha_mem* am)
+{
+    return (am->id && am->id->symbol_type == IDENTIFIER_SYMBOL_TYPE) ||
+           (am->attr && am->attr->symbol_type == IDENTIFIER_SYMBOL_TYPE) ||
+           (am->value && am->value->symbol_type == IDENTIFIER_SYMBOL_TYPE);
+}
+
 bool retesave_alpha_mem_and_assign_index(agent* thisAgent, void* item, void* userdata)
 {
     alpha_mem* am;
     FILE* f = reinterpret_cast<FILE*>(userdata);
 
     am = static_cast<alpha_mem_struct*>(item);
+    if (alpha_mem_has_identifier(am))
+    {
+        am->retesave_amindex = 0;
+        return false;
+    }
     thisAgent->current_retesave_amindex++;
     am->retesave_amindex = thisAgent->current_retesave_amindex;
     retesave_eight_bytes(am->id ? am->id->retesave_symindex : 0, f);
     retesave_eight_bytes(am->attr ? am->attr->retesave_symindex : 0, f);
     retesave_eight_bytes(am->value ? am->value->retesave_symindex : 0, f);
     retesave_one_byte(static_cast<byte>(am->acceptable ? 1 : 0), f);
+    return false;
+}
+
+static bool count_alpha_mem_without_identifier(agent* /*thisAgent*/, void* item, void* userdata)
+{
+    if (!alpha_mem_has_identifier(static_cast<alpha_mem_struct*>(item)))
+    {
+        ++(*reinterpret_cast<uint64_t*>(userdata));
+    }
     return false;
 }
 
@@ -6955,7 +7021,7 @@ void retesave_alpha_memories(agent* thisAgent, FILE* f)
     num_ams = 0;
     for (i = 0; i < 16; i++)
     {
-        num_ams += thisAgent->alpha_hash_tables[i]->count;
+        do_for_all_items_in_hash_table(thisAgent, thisAgent->alpha_hash_tables[i], count_alpha_mem_without_identifier, &num_ams);
     }
     retesave_eight_bytes(num_ams, f);
     for (i = 0; i < 16; i++)
@@ -7548,15 +7614,49 @@ rete_test* reteload_rete_test_list(agent* thisAgent, FILE* f)
 
 void retesave_rete_node_and_children(agent* thisAgent, rete_node* node, FILE* f);
 
+/* True if a production that goes into a rete net is somewhere at or below this node */
+static bool retesave_node_has_saved_production(rete_node* node)
+{
+    switch (node->node_type)
+    {
+        case P_BNODE:
+            return node->b.p.prod->type != JUSTIFICATION_PRODUCTION_TYPE;
+        case CN_BNODE:
+            return false;
+        case MP_BNODE:
+        case UNHASHED_MP_BNODE:
+        case POSITIVE_BNODE:
+        case UNHASHED_POSITIVE_BNODE:
+        case NEGATIVE_BNODE:
+        case UNHASHED_NEGATIVE_BNODE:
+            if (alpha_mem_has_identifier(node->b.posneg.alpha_mem_))
+            {
+                return false;
+            }
+            break;
+        default:
+            break;
+    }
+    rete_node* parent_of_children = (node->node_type == CN_PARTNER_BNODE) ? node->b.cn.partner : node;
+    for (rete_node* child = parent_of_children->first_child; child; child = child->next_sibling)
+    {
+        if (child->node_type != CN_BNODE && retesave_node_has_saved_production(child))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 void retesave_children_of_node(agent* thisAgent, rete_node* node, FILE* f)
 {
     rete_node* child;
     std::stack<rete_node*> nodeStack;
 
-    /* --- Count number of non-CN-node children. --- */
+    /* --- Count number of non-CN-node children. Branches that lead to justifications only are left out. --- */
     for (child = node->first_child; child; child = child->next_sibling)
     {
-        if (child->node_type != CN_BNODE)
+        if (child->node_type != CN_BNODE && retesave_node_has_saved_production(child))
         {
             nodeStack.push(child);
         }
@@ -7884,12 +7984,7 @@ void reteload_node_and_children(agent* thisAgent, rete_node* parent, FILE* f)
 bool save_rete_net(agent* thisAgent, FILE* dest_file, bool use_rete_net_64)
 {
 
-    /* --- make sure there are no justifications present --- */
-    if (thisAgent->all_productions_of_type[JUSTIFICATION_PRODUCTION_TYPE])
-    {
-        thisAgent->outputManager->printa_sf(thisAgent, "Internal error: save_rete_net() with justifications present.\n");
-        return false;
-    }
+    /* Justifications are not saved, they test identifiers (see alpha_mem_has_identifier) */
 
     rete_fs_file = dest_file;
     rete_net_64 = use_rete_net_64;

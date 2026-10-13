@@ -169,6 +169,10 @@ extern preference* run_non_context_preference_semantics(agent* thisAgent, slot* 
 extern void remove_wmes_for_context_slot(agent* thisAgent, slot* s);  /* added this prototype -ajc (5/1/02) */
 extern void init_decider(agent* thisAgent);
 extern void do_buffered_wm_and_ownership_changes(agent* thisAgent);
+extern void do_buffered_link_changes(agent* thisAgent);
+/* Snapshot support: creates the next state of the goal stack exactly like a decision would */
+extern void create_new_context(agent* thisAgent, Symbol* attr_of_impasse, byte impasse_type, bool isONC);
+extern void add_wme_to_gds(agent* thisAgent, goal_dependency_set* gds, wme* wme_to_add);
 extern void do_working_memory_phase(agent* thisAgent);
 extern void do_decide_phase(agent* thisAgent, bool predict = false);
 extern void do_preference_phase(agent* thisAgent);

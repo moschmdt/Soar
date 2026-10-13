@@ -14,6 +14,7 @@
 
 #include <cassert>
 #include <list>
+#include <string>
 
 /* -- Tracing functions that print SQL processing and errors -- */
 //    #define DEBUG_SQL_ERRORS
@@ -228,9 +229,16 @@ public:
 class sqlite_database : public database {
 protected:
   sqlite3 *my_db;
+  // File to copy into this database right after the next connect() (used by
+  // snapshot load). Cleared once the restore has been attempted.
+  std::string pending_restore;
+  bool restored;
 
 public:
-  sqlite_database() : database(), my_db(NULL) { set_errno(SQLITE_OK); }
+  sqlite_database()
+      : database(), my_db(NULL), restored(false) {
+    set_errno(SQLITE_OK);
+  }
   virtual ~sqlite_database() {}
 
   inline sqlite3 *get_db() { return my_db; }
@@ -239,6 +247,14 @@ public:
                int flags = (SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE));
   void disconnect();
   bool backup(const char *file_name, std::string *err);
+  // Overwrite the contents of the connected, still empty database with the
+  // contents of the given sqlite file.
+  bool restore(const char *file_name, std::string *err);
+  void set_pending_restore(const char *file_name) {
+    pending_restore = file_name ? file_name : "";
+  }
+  // True if the last connect() populated the database from a restore file.
+  bool was_restored() const { return restored; }
   bool print_table(const char *table_name);
 
   inline int64_t last_insert_rowid() {

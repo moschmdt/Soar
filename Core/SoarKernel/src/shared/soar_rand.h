@@ -29,6 +29,7 @@
 #include "Export.h"
 
 #include <iostream>
+#include <vector>
 #include <limits.h>
 #include <stdio.h>
 #include <time.h>
@@ -490,6 +491,11 @@ EXPORT void SoarSeedRNG();
 
 // seed with a provided value
 EXPORT void SoarSeedRNG(const uint32_t seed);
+
+// Save and restore the complete generator state (used by snapshots). The
+// generator is shared by all agents of the process.
+EXPORT void SoarSaveRNGState(std::vector<uint32_t>& state);
+EXPORT bool SoarLoadRNGState(const std::vector<uint32_t>& state);
 
 #endif  // SOAR_RAND_H
 

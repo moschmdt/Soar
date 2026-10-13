@@ -119,6 +119,22 @@ namespace sml
             
             bool AddInputWME(char const* pID, char const* pAttribute, char const* pValue, char const* pType, char const* pTimeTag) ;
             bool RemoveInputWME(int64_t timeTag) ;
+
+            /**
+             * @brief Registers every wme below the input link as an input wme a client may modify.
+             *        Used after a snapshot was loaded: those wmes were not created through this
+             *        class, so removals and updates by timetag would otherwise not find them.
+             *        The kernel timetag doubles as client timetag, which is what a client uses
+             *        after it calls SynchronizeInputLink().
+             */
+            void RegisterRestoredInputWmes() ;
+
+            /** @brief After a snapshot load of a halted agent: report it as halted like the agent that was saved. */
+            void MarkRestoredAsHalted()
+            {
+                m_WasOnRunList = true ;
+                m_runState = sml_RUNSTATE_HALTED ;
+            }
             bool RemoveInputWME(char const* pTimeTag) ;
             
         protected:

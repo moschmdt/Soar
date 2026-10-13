@@ -128,6 +128,7 @@ Supporting layers: `Core/ConnectionSML/` (socket transport), `Core/ElementXML/` 
 | `output_manager/` | `printa_sf()` and trace output (custom format engine, not printf) |
 | `parsing/` | Soar rule parser / lexer |
 | `shared/` | Constants, enums, memory manager, `soar_db` SQLite helpers |
+| `snapshot/` | `snapshot save/load` — see `docs/snapshot.md` |
 | `debug_code/` | Debug-only instrumentation |
 
 ### SML remote protocol

@@ -37,6 +37,7 @@
 #include "production.h"
 #include "slot.h"
 #include "soar_module.h"
+#include "cli_snapshot.h"
 #include "symbol.h"
 #include "symbol_manager.h"
 #include "working_memory.h"
@@ -81,6 +82,7 @@ EXPORT CommandLineInterface::CommandLineInterface() {
   m_Parser.AddCommand(new cli::RunCommand(*this));
   m_Parser.AddCommand(new cli::SaveCommand(*this));
   m_Parser.AddCommand(new cli::SMemCommand(*this));
+  m_Parser.AddCommand(new cli::SnapshotCommand(*this));
   m_Parser.AddCommand(new cli::SoarCommand(*this));
   m_Parser.AddCommand(new cli::SPCommand(*this));
   m_Parser.AddCommand(new cli::StatsCommand(*this));

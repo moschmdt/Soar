@@ -38,6 +38,8 @@
 #endif
 
 #include <cassert>
+#include <set>
+#include <vector>
 #include <cinttypes>
 
 using namespace sml ;
@@ -1217,6 +1219,46 @@ bool AgentSML::RemoveInputWME(int64_t clientTimeTag)
     }
 
     return (ok != 0) ;  // BADBAD: redundant with previous line?
+}
+
+void AgentSML::RegisterRestoredInputWmes()
+{
+    wme* pInputLinkWme = NULL;
+    for (wme* w = m_agent->io_header->id->input_wmes; w != NIL; w = w->next)
+    {
+        if (w->attr == m_agent->symbolManager->soarSymbols.input_link_symbol)
+        {
+            pInputLinkWme = w;
+            break;
+        }
+    }
+    if (!pInputLinkWme || !pInputLinkWme->value->is_sti())
+    {
+        return;
+    }
+
+    std::vector< Symbol* > pending(1, pInputLinkWme->value);
+    std::set< Symbol* > visited;
+    while (!pending.empty())
+    {
+        Symbol* id = pending.back();
+        pending.pop_back();
+        if (!visited.insert(id).second)
+        {
+            continue;
+        }
+        for (wme* w = id->id->input_wmes; w != NIL; w = w->next)
+        {
+            if (m_KernelTimeTagToWmeMap.find(w->timetag) == m_KernelTimeTagToWmeMap.end())
+            {
+                AddWmeToWmeMap(static_cast< int64_t >(w->timetag), w);
+            }
+            if (w->value->is_sti())
+            {
+                pending.push_back(w->value);
+            }
+        }
+    }
 }
 
 bool AgentSML::RemoveInputWME(char const* pClientTimeTag)

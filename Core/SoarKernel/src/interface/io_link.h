@@ -42,6 +42,9 @@ typedef void* soar_call_data;
 extern void init_soar_io(agent* thisAgent);
 extern void do_input_cycle(agent* thisAgent);
 extern void do_output_cycle(agent* thisAgent);
+/* Snapshot support: marks output links that had been reported before the snapshot as unchanged,
+ * so their commands are not reported to the output function a second time. */
+extern void io_mark_output_links_reported(agent* thisAgent);
 
 extern void inform_output_module_of_wm_changes(agent* thisAgent,
         cons* wmes_being_added,
