@@ -92,35 +92,53 @@ Prints a human-readable summary of every recorded decision cycle in which
   conditions that matched
 - The reason each losing candidate was eliminated (reject, prohibit, dominated,
   not-best, …)
-- The selection preferences (OSK) that were active at the time
+- Every selection preference in the operator slot at that time: all types
+  except acceptable (those are the candidates), with the value of each
+  numeric-indifferent preference. `(OSK)` marks the preferences chunking
+  backtraces through; the kernel collects those only in substates.
 
 **Example session**
 
 ```shell
-explain track-operator move-north
-source my-agent.soar
-run 10
-explain operator move-north
+srand 1
+explain track-operator --all
+sp {propose*a (state <s> ^superstate nil) --> (<s> ^operator <o> + =) (<o> ^name op-a)}
+sp {propose*b (state <s> ^superstate nil) --> (<s> ^operator <o> + =) (<o> ^name op-b)}
+sp {propose*c (state <s> ^superstate nil) --> (<s> ^operator <o> +) (<o> ^name op-c)}
+sp {prefer*a*over*b (state <s> ^operator <a> + ^operator <b> +) (<a> ^name op-a) (<b> ^name op-b)
+    --> (<s> ^operator <a> > <b>)}
+sp {numeric*c (state <s> ^operator <o> +) (<o> ^name op-c) --> (<s> ^operator <o> = 0.25)}
+sp {numeric*a (state <s> ^operator <o> +) (<o> ^name op-a) --> (<s> ^operator <o> = 0.5)}
+run 1 -d
+explain operator op-a
 ```
 
 **Sample output**
 
 ```shell
-=== Decision at cycle 3  [level 2, state S1] ===
-  WINNER: move-north (O3)  [propose*move-north]
+=== Decision at cycle 1  [level 1, state S1] ===
+  WINNER: op-a (O3)  [propose*a]
 
-  [WINNER]  move-north (O3)  proposed by: propose*move-north
+  [WINNER]  op-a (O3)  proposed by: propose*a
             LHS matched:
-              (S1 ^type state)
-              (S1 ^location room-a)
+              (S1 ^superstate nil)
 
-  [LOSER]   stay-put (O4)  proposed by: propose*stay-put
-            eliminated: reject [apply*reject-stay-put]
+  [LOSER]   op-c (O1)  proposed by: propose*c
+            eliminated: selection (indifferent or tie-breaking)
             LHS matched:
-              (S1 ^type state)
+              (S1 ^superstate nil)
+
+  [LOSER]   op-b (O2)  proposed by: propose*b
+            eliminated: dominated: better(op-a > op-b) [prefer*a*over*b]
+            LHS matched:
+              (S1 ^superstate nil)
 
   Selection preferences:
-    best(move-north)  [prefer-north]
+    numeric-indifferent(op-c, 0.250000)  [numeric*c]
+    better(op-a, op-b)  [prefer*a*over*b]
+    numeric-indifferent(op-a, 0.500000)  [numeric*a]
+    unary-indifferent(op-b)  [propose*b]
+    unary-indifferent(op-a)  [propose*a]
 ```
 
 If the operator was tracked but no decisions were recorded (e.g. the agent
@@ -150,62 +168,122 @@ explain operator <name> -j
 ```
 
 The JSON object always has a `decisions` array. When data is present each
-element describes one decision cycle:
+element describes one decision cycle. For the session above:
 
 ```json
 {
-  "operator": "move-north",
   "decisions": [
     {
-      "cycle": 3,
-      "goal_level": 2,
-      "state_id": "S1",
-      "winner": "move-north",
-      "winner_op_id": "O3",
-      "winner_rule": "propose*move-north",
-      "impasse_type": "none",
       "candidates": [
         {
-          "op_id": "O3",
-          "op_name": "move-north",
-          "proposal_rule": "propose*move-north",
-          "is_winner": true,
-          "elimination": null,
           "conditions": [
-            { "negated": false, "id": "S1", "attr": "type", "value": "state" },
             {
-              "negated": false,
+              "attr": "superstate",
               "id": "S1",
-              "attr": "location",
-              "value": "room-a"
+              "negated": false,
+              "value": "nil"
             }
-          ]
+          ],
+          "is_winner": true,
+          "name": "op-a",
+          "op_id": "O3",
+          "proposal_rule": "propose*a"
         },
         {
-          "op_id": "O4",
-          "op_name": "stay-put",
-          "proposal_rule": "propose*stay-put",
-          "is_winner": false,
-          "elimination": "reject [apply*reject-stay-put]",
           "conditions": [
-            { "negated": false, "id": "S1", "attr": "type", "value": "state" }
-          ]
+            {
+              "attr": "superstate",
+              "id": "S1",
+              "negated": false,
+              "value": "nil"
+            }
+          ],
+          "elimination": "selection (indifferent or tie-breaking)",
+          "is_winner": false,
+          "name": "op-c",
+          "op_id": "O1",
+          "proposal_rule": "propose*c"
+        },
+        {
+          "conditions": [
+            {
+              "attr": "superstate",
+              "id": "S1",
+              "negated": false,
+              "value": "nil"
+            }
+          ],
+          "elimination": "dominated: better(op-a > op-b) [prefer*a*over*b]",
+          "is_winner": false,
+          "name": "op-b",
+          "op_id": "O2",
+          "proposal_rule": "propose*b"
         }
       ],
+      "cycle": 1,
+      "level": 1,
       "preferences": [
         {
-          "type": "best",
+          "numeric_value": 0.25,
+          "osk": false,
+          "rule": "numeric*c",
+          "type": "numeric-indifferent",
+          "value_id": "O1",
+          "value_name": "op-c"
+        },
+        {
+          "osk": false,
+          "referent_id": "O2",
+          "referent_name": "op-b",
+          "rule": "prefer*a*over*b",
+          "type": "better",
           "value_id": "O3",
-          "value_name": "move-north",
-          "referent_id": null,
-          "referent_name": null,
-          "producing_rule": "prefer-north"
+          "value_name": "op-a"
+        },
+        {
+          "numeric_value": 0.5,
+          "osk": false,
+          "rule": "numeric*a",
+          "type": "numeric-indifferent",
+          "value_id": "O3",
+          "value_name": "op-a"
+        },
+        {
+          "osk": false,
+          "rule": "propose*b",
+          "type": "unary-indifferent",
+          "value_id": "O2",
+          "value_name": "op-b"
+        },
+        {
+          "osk": false,
+          "rule": "propose*a",
+          "type": "unary-indifferent",
+          "value_id": "O3",
+          "value_name": "op-a"
         }
-      ]
+      ],
+      "state_id": "S1",
+      "winner": {
+        "name": "op-a",
+        "op_id": "O3",
+        "rule": "propose*a"
+      }
     }
   ]
 }
 ```
+
+A preference has `referent_id`/`referent_name` only for binary types (better,
+worse, binary indifferent) and `numeric_value` only for numeric-indifferent
+preferences. `osk` is true for the preferences chunking backtraces through.
+
+The same data is in the `decision_preferences` table of the explanation
+database (columns `pref_type`, `value_id`, `value_name`, `referent_id`,
+`referent_name`, `producing_rule`, `numeric_value`, `osk`), which a snapshot
+saves as `operator_explanation.db`. Snapshots written before `numeric_value`
+and `osk` existed are upgraded on load; their rows are all OSK preferences,
+because only those were recorded then.
 
 When no decisions exist but tracking was active, `decisions` is an empty array:
 

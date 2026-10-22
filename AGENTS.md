@@ -58,6 +58,8 @@ Populate with stable architectural facts. Keep this focused on cross-cutting str
 - [confirmed] The authoritative set of client->kernel XML query commands is the `m_CommandMap` initialized in `KernelSML::BuildCommandMap()` at `Core/KernelSML/src/sml_KernelSMLHandlers.cpp`.
 - [confirmed] Operator explanation tracking supports all-mode and exclusions: `explain track-operator --all` (or `-a`) enables tracking for all operators, `explain untrack-operator <name>` excludes a specific operator while in all-mode, and `explain track-operator <name>` re-includes an excluded operator.
 - [confirmed] In `OperatorExplanationManager::record_decision`, all-mode (`track_all_operators`) must bypass the `tracked_names.empty()` early-return guard; otherwise `explain track-operator --all` accepts input but records zero decision rows. Correct guard: return only when `!stmts || (!track_all_operators && tracked_names.empty())`.
+- [confirmed] `slot->OSK_prefs` is filled only when `add_OSK` holds in `run_preference_semantics()` (`decide.cpp`): chunk `add-osk` on, not a consistency check, and the slot's state is below the top goal level. Top-state operator slots never have OSK preferences, so anything that records only OSK prefs records nothing for top-state decisions. `record_decision` therefore walks `s->all_preferences` (via `all_of_slot_next`) and only flags OSK membership.
+- [confirmed] A numeric-indifferent preference carries its value in `pref->referent` (an int or float constant); read it with `get_symbol_value(referent, double&)` from `symbol.h`. `pref->numeric_value` on candidates is the combined value computed during selection, not the single preference's value.
 
 ## Build & Test Knowledge
 
@@ -72,6 +74,8 @@ Record only commands validated in this repository context.
 - [confirmed] `BUILD_PERFORMANCE_TESTS` must be explicitly set per preset to keep performance tests out of CI, because top-level `CMakeLists.txt` adds `PerformanceTests/` when the variable is undefined.
 - [confirmed] CPack package contents are driven by install rules: executable install coverage now includes `soar` (`SoarCLI/CMakeLists.txt`), `test_soar`/`test_external_lib` (`UnitTests/CMakeLists.txt`), and `PerformanceTests` when that target is built (`PerformanceTests/CMakeLists.txt`).
 - [confirmed] GitHub Actions workflow `.github/workflows/cmake-multi-platform.yml` now gates release publishing via a `release-gate` job and publishes CPack `.tar.gz`/`.deb` artifacts to GitHub Releases on `release` events and on tag pushes whose commit is an ancestor of the repository default branch.
+
+- [confirmed] The `Release-static` preset builds the gtest targets too (`BUILD_TESTS=ON`), and `ctest --preset Release-static` runs all five suites; no Debug Conan install is needed for testing.
 
 ### Protocol probing
 
@@ -101,6 +105,7 @@ Add concrete pitfalls here as they are discovered.
 - [confirmed] `SoarCLI` flags are easy to misuse: `-n` disables ANSI color (it does not set port), and without `-l` the kernel runs in current-thread mode where remote requests may not be serviced while idle, causing socket client timeouts.
 - [confirmed] In CI release jobs, `cpack --preset Release-test|Release-shared` can include `UnitTests` binaries because they are now installed; `PerformanceTests` binaries are still excluded in CI because CI-used configure presets set `BUILD_PERFORMANCE_TESTS=OFF`.
 - [confirmed] `UnitTests/CMakeLists.txt` globs all `SoarUnitTests/*.cpp` into `test_soar`; any gtest-only source in that folder must be explicitly removed from `TEST_SOURCES` or `test_soar` will compile it without gtest include/link settings.
+- [confirmed] Snapshots check only the Soar version string, so a snapshot from an older build of the same version loads its SQLite databases as they were. A schema change to a restored database (e.g. the operator explanation DB) needs an upgrade step before the statements are prepared; `OperatorExplanationManager::upgrade_schema()` in `init_db()` is the pattern (`pragma_table_info` check, then `ALTER TABLE ... ADD COLUMN`).
 
 ## Open Questions
 
@@ -135,3 +140,4 @@ Append one bullet per task when new crucial knowledge is learned.
 - 2026-03-10: **SoarCLI `-c` flag is syntax-check only**: `-c <file>` parses the file for syntax errors and exits; it does NOT execute the file as a Soar script. Use `-s <file>` to source and execute a Soar script. [confirmed]
 - 2026-04-16: Added operator explanation all-mode tracking CLI path: `explain track-operator --all` / `-a`, with exclusion semantics via `explain untrack-operator <name>` and re-include via `explain track-operator <name>`; validated with CMake build + passing CTest `test_operator_explanation_gtest`. [confirmed]
 - 2026-04-16: Fixed all-mode recording regression by updating `record_decision` guard to allow capture when `track_all_operators=true` and `tracked_names` is empty; validated via scripted `water-jug-simple` run showing recorded decision output for `initialize-water-jug` after `explain track-operator -a`, and rebuilt `install` target. [confirmed]
+- 2026-10-22: Operator explanation now records every selection preference of a decision (all types except acceptable, which are the candidates) instead of only `OSK_prefs`, which are empty at the top state. New `decision_preferences` columns `numeric_value` (numeric-indifferent value) and `osk` (in the slot's OSK prefs); text and JSON output show both. `upgrade_schema()` adds the columns to databases restored from older snapshots (old rows get `osk = 1`). Validated with two new gtests, `ctest --preset Release-static` (5/5), and loading a pre-change water-jug-look-ahead snapshot and running on. [confirmed]

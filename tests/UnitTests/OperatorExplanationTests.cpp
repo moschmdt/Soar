@@ -180,4 +180,86 @@ TEST_F(OperatorExplanationTest, TrackInAllModeReincludesOperator) {
       << list;
 }
 
+/* Three top-state operators: op-a better than op-b, numeric values on op-a
+   and op-c, unary indifferents on op-a and op-b. */
+static const char *kTopStatePreferenceRules[] = {
+    "sp {propose*a (state <s> ^superstate nil) --> "
+    "(<s> ^operator <o> + =) (<o> ^name op-a)}",
+    "sp {propose*b (state <s> ^superstate nil) --> "
+    "(<s> ^operator <o> + =) (<o> ^name op-b)}",
+    "sp {propose*c (state <s> ^superstate nil) --> "
+    "(<s> ^operator <o> +) (<o> ^name op-c)}",
+    "sp {prefer*a*over*b (state <s> ^operator <a> + ^operator <b> +) "
+    "(<a> ^name op-a) (<b> ^name op-b) --> (<s> ^operator <a> > <b>)}",
+    "sp {numeric*a (state <s> ^operator <o> +) (<o> ^name op-a) --> "
+    "(<s> ^operator <o> = 0.5)}",
+    "sp {numeric*c (state <s> ^operator <o> +) (<o> ^name op-c) --> "
+    "(<s> ^operator <o> = 0.25)}",
+};
+
+/* Test 14: every selection preference of a top-state decision is recorded,
+   not only the OSK ones (top-state slots have no OSK preferences) */
+TEST_F(OperatorExplanationTest, RecordsAllSelectionPreferences) {
+  RunOK("explain track-operator --all");
+  for (const char *rule : kTopStatePreferenceRules) {
+    RunOK(rule);
+  }
+  RunOK("run 1 -d");
+
+  std::string result =
+      agent->ExecuteCommandLine("explain operator op-a --json");
+  EXPECT_FALSE(agent->HadError()) << agent->GetLastErrorDescription();
+  EXPECT_NE(result.find("\"referent_name\":\"op-b\",\"rule\":"
+                        "\"prefer*a*over*b\",\"type\":\"better\""),
+            std::string::npos)
+      << "Expected the better preference: " << result;
+  EXPECT_NE(result.find("{\"numeric_value\":0.25,\"osk\":false,\"rule\":"
+                        "\"numeric*c\",\"type\":\"numeric-indifferent\""),
+            std::string::npos)
+      << "Expected op-c's numeric value: " << result;
+  EXPECT_NE(result.find("{\"numeric_value\":0.5,"), std::string::npos)
+      << "Expected op-a's numeric value: " << result;
+  EXPECT_NE(result.find("\"type\":\"unary-indifferent\""), std::string::npos)
+      << "Expected the unary indifferents: " << result;
+  /* Acceptables are the candidates and are not repeated as preferences */
+  EXPECT_EQ(result.find("\"type\":\"acceptable\""), std::string::npos)
+      << result;
+  EXPECT_EQ(result.find("\"osk\":true"), std::string::npos)
+      << "Top-state preferences are never OSK: " << result;
+
+  std::string text = agent->ExecuteCommandLine("explain operator op-a");
+  EXPECT_NE(text.find("better(op-a, op-b)  [prefer*a*over*b]"),
+            std::string::npos)
+      << text;
+  EXPECT_NE(text.find("numeric-indifferent(op-c, 0.250000)  [numeric*c]"),
+            std::string::npos)
+      << text;
+}
+
+/* Test 15: in a substate, the preferences chunking uses are flagged OSK */
+TEST_F(OperatorExplanationTest, FlagsOSKPreferencesInSubstate) {
+  RunOK("explain track-operator --all");
+  RunOK("sp {top*propose (state <s> ^superstate nil) --> "
+        "(<s> ^operator <o> +) (<o> ^name top-op)}");
+  RunOK("sp {sub*propose*x (state <s> ^superstate.operator.name top-op) --> "
+        "(<s> ^operator <o> +) (<o> ^name sub-x)}");
+  RunOK("sp {sub*propose*y (state <s> ^superstate.operator.name top-op) --> "
+        "(<s> ^operator <o> +) (<o> ^name sub-y)}");
+  RunOK("sp {sub*best*x (state <s> ^operator <o> +) (<o> ^name sub-x) --> "
+        "(<s> ^operator <o> >)}");
+  RunOK("run 3 -d");
+
+  std::string result =
+      agent->ExecuteCommandLine("explain operator sub-x --json");
+  EXPECT_FALSE(agent->HadError()) << agent->GetLastErrorDescription();
+  EXPECT_NE(result.find("{\"osk\":true,\"rule\":\"sub*best*x\",\"type\":"
+                        "\"best\""),
+            std::string::npos)
+      << "Expected the best preference flagged OSK: " << result;
+
+  std::string text = agent->ExecuteCommandLine("explain operator sub-x");
+  EXPECT_NE(text.find("best(sub-x)  [sub*best*x]  (OSK)"), std::string::npos)
+      << text;
+}
+
 } // namespace

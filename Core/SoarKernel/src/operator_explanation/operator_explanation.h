@@ -13,7 +13,8 @@
  *  For every tracked operator name, captures on each decision cycle:
  *    - all proposed candidates (acceptable preferences)
  *    - the LHS conditions (ground-truth WME values) of each proposal rule
- *    - all OSK preferences that influenced the selection
+ *    - every other preference in the operator slot (best, reject, better,
+ *      indifferent, numeric values, ...), flagged when chunking uses it (OSK)
  *    - the winner and, for each loser, an elimination reason
  *
  *  Data is stored in an SQLite database (in-memory by default) and
@@ -112,6 +113,9 @@ private:
   bool track_all_operators;
   std::unordered_set<std::string> tracked_names;
   std::unordered_set<std::string> excluded_names;
+
+  /* Adds columns that databases restored from older snapshots lack */
+  void upgrade_schema();
 
   /* Helpers */
   static const char *preference_type_name(byte pref_type);

@@ -63,9 +63,11 @@ static const char *SCHEMA_PREFERENCES =
     "  pref_type      TEXT    NOT NULL,"
     "  value_id       TEXT    NOT NULL,"
     "  value_name     TEXT,"
-    "  referent_id    TEXT," /* NULL for unary prefs */
+    "  referent_id    TEXT," /* NULL for unary and numeric prefs */
     "  referent_name  TEXT,"
-    "  producing_rule TEXT"
+    "  producing_rule TEXT,"
+    "  numeric_value  REAL," /* numeric-indifferent prefs only */
+    "  osk            INTEGER NOT NULL DEFAULT 0" /* in the slot's OSK prefs */
     ");";
 
 /* -----------------------------------------------------------------------
@@ -97,8 +99,9 @@ OpExpl_Statement_Container::OpExpl_Statement_Container(
 
   preference_insert = new soar_module::sqlite_statement(
       db, "INSERT INTO decision_preferences (decision_id, pref_type, value_id, "
-          "value_name, referent_id, referent_name, producing_rule) "
-          "VALUES (?, ?, ?, ?, ?, ?, ?)");
+          "value_name, referent_id, referent_name, producing_rule, "
+          "numeric_value, osk) "
+          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
 
   decision_get_by_name = new soar_module::sqlite_statement(
       db, "SELECT id, cycle, goal_level, state_id, winner_name, winner_op_id, "
@@ -117,7 +120,7 @@ OpExpl_Statement_Container::OpExpl_Statement_Container(
 
   preference_get_by_decision = new soar_module::sqlite_statement(
       db, "SELECT pref_type, value_id, value_name, referent_id, referent_name, "
-          "producing_rule "
+          "producing_rule, numeric_value, osk "
           "FROM decision_preferences WHERE decision_id = ? ORDER BY id");
 
   add(decision_insert);
@@ -161,10 +164,33 @@ void OperatorExplanationManager::init_db() {
 
   db->connect(":memory:");
   assert(db->get_status() == soar_module::connected);
+  upgrade_schema();
 
   stmts = new OpExpl_Statement_Container(db);
   stmts->structure();
   stmts->prepare();
+}
+
+/* A database restored from a snapshot of an older build has a
+   decision_preferences table without numeric_value and osk. Those builds
+   recorded only OSK preferences, so all existing rows get osk = 1. */
+void OperatorExplanationManager::upgrade_schema() {
+  int64_t has_table = 0;
+  int64_t has_osk = 0;
+  db->sql_simple_get_int("SELECT COUNT(*) FROM sqlite_master WHERE "
+                         "type = 'table' AND name = 'decision_preferences'",
+                         has_table);
+  db->sql_simple_get_int("SELECT COUNT(*) FROM "
+                         "pragma_table_info('decision_preferences') "
+                         "WHERE name = 'osk'",
+                         has_osk);
+  if (!has_table || has_osk) {
+    return;
+  }
+  db->sql_execute(
+      "ALTER TABLE decision_preferences ADD COLUMN numeric_value REAL");
+  db->sql_execute("ALTER TABLE decision_preferences ADD COLUMN osk INTEGER "
+                  "NOT NULL DEFAULT 1");
 }
 
 bool OperatorExplanationManager::has_database() const {
@@ -585,19 +611,36 @@ void OperatorExplanationManager::record_decision(agent *thisAgent, slot *s,
     record_conditions(candidate_id, p);
   }
 
-  /* ----- Insert OSK preference rows ----- */
-  for (cons *c = s->OSK_prefs; c; c = c->rest) {
-    preference *osk = static_cast<preference *>(c->first);
-    if (!osk || !osk->value)
+  /* ----- Insert selection preference rows -----
+     Every preference in the slot except acceptables, which are the
+     candidates above. The ones chunking uses (OSK) are flagged. */
+  for (preference *p = s->all_preferences; p; p = p->all_of_slot_next) {
+    if (!p->value || p->type == ACCEPTABLE_PREFERENCE_TYPE) {
       continue;
+    }
+    bool in_osk = false;
+    for (cons *c = s->OSK_prefs; c; c = c->rest) {
+      if (c->first == p) {
+        in_osk = true;
+        break;
+      }
+    }
 
-    const char *ptype = preference_type_name(static_cast<byte>(osk->type));
-    std::string val_id = std::string(osk->value->to_string());
-    std::string val_nm = get_operator_name(osk->value);
-    std::string ref_id =
-        osk->referent ? std::string(osk->referent->to_string()) : "";
-    std::string ref_nm = osk->referent ? get_operator_name(osk->referent) : "";
-    std::string rule_nm = get_rule_name(osk);
+    /* A numeric-indifferent preference keeps its value in the referent */
+    bool is_numeric = (p->type == NUMERIC_INDIFFERENT_PREFERENCE_TYPE);
+    double numeric = 0.0;
+    bool has_numeric =
+        is_numeric && p->referent && get_symbol_value(p->referent, numeric);
+
+    const char *ptype = preference_type_name(static_cast<byte>(p->type));
+    std::string val_id = std::string(p->value->to_string());
+    std::string val_nm = get_operator_name(p->value);
+    std::string ref_id = (p->referent && !is_numeric)
+                             ? std::string(p->referent->to_string())
+                             : "";
+    std::string ref_nm =
+        (p->referent && !is_numeric) ? get_operator_name(p->referent) : "";
+    std::string rule_nm = get_rule_name(p);
 
     stmts->preference_insert->bind_int(1, decision_id);
     stmts->preference_insert->bind_text_transient(2, ptype);
@@ -610,6 +653,12 @@ void OperatorExplanationManager::record_decision(agent *thisAgent, slot *s,
         6, ref_nm.empty() ? nullptr : ref_nm.c_str());
     stmts->preference_insert->bind_text_transient(
         7, rule_nm.empty() ? nullptr : rule_nm.c_str());
+    if (has_numeric) {
+      stmts->preference_insert->bind_double(8, numeric);
+    } else {
+      stmts->preference_insert->bind_null(8);
+    }
+    stmts->preference_insert->bind_int(9, in_osk ? 1 : 0);
     stmts->preference_insert->execute(soar_module::op_reinit);
   }
 }
@@ -709,7 +758,7 @@ void OperatorExplanationManager::print_decisions(
     }
     stmts->candidate_get_by_decision->reinitialize();
 
-    /* OSK preferences */
+    /* Selection preferences */
     stmts->preference_get_by_decision->bind_int(1, dec_id);
     bool first_pref = true;
     while (stmts->preference_get_by_decision->execute() == soar_module::row) {
@@ -719,6 +768,11 @@ void OperatorExplanationManager::print_decisions(
       const char *ref_id = stmts->preference_get_by_decision->column_text(3);
       const char *ref_nm = stmts->preference_get_by_decision->column_text(4);
       const char *rule_nm = stmts->preference_get_by_decision->column_text(5);
+      bool has_numeric = stmts->preference_get_by_decision->column_type(6) !=
+                         soar_module::null_t;
+      double numeric = stmts->preference_get_by_decision->column_double(6);
+      const char *osk_mark =
+          stmts->preference_get_by_decision->column_int(7) ? "  (OSK)" : "";
 
       if (first_pref) {
         thisAgent->outputManager->printa_sf(thisAgent,
@@ -728,13 +782,18 @@ void OperatorExplanationManager::print_decisions(
 
       if (ref_id) {
         thisAgent->outputManager->printa_sf(
-            thisAgent, "    %s(%s, %s)  [%s]\n", ptype ? ptype : "?",
+            thisAgent, "    %s(%s, %s)  [%s]%s\n", ptype ? ptype : "?",
             val_nm ? val_nm : val_id, ref_nm ? ref_nm : ref_id,
-            rule_nm ? rule_nm : "?");
+            rule_nm ? rule_nm : "?", osk_mark);
+      } else if (has_numeric) {
+        thisAgent->outputManager->printa_sf(
+            thisAgent, "    %s(%s, %f)  [%s]%s\n", ptype ? ptype : "?",
+            val_nm ? val_nm : val_id, numeric, rule_nm ? rule_nm : "?",
+            osk_mark);
       } else {
         thisAgent->outputManager->printa_sf(
-            thisAgent, "    %s(%s)  [%s]\n", ptype ? ptype : "?",
-            val_nm ? val_nm : val_id, rule_nm ? rule_nm : "?");
+            thisAgent, "    %s(%s)  [%s]%s\n", ptype ? ptype : "?",
+            val_nm ? val_nm : val_id, rule_nm ? rule_nm : "?", osk_mark);
       }
     }
     stmts->preference_get_by_decision->reinitialize();
@@ -834,7 +893,7 @@ void OperatorExplanationManager::print_decisions_json(
     stmts->candidate_get_by_decision->reinitialize();
     decision["candidates"] = std::move(candidates);
 
-    /* OSK preferences */
+    /* Selection preferences */
     json preferences = json::array();
     stmts->preference_get_by_decision->bind_int(1, dec_id);
     while (stmts->preference_get_by_decision->execute() == soar_module::row) {
@@ -853,7 +912,13 @@ void OperatorExplanationManager::print_decisions_json(
         pref["referent_id"] = ref_id;
         pref["referent_name"] = ref_nm ? ref_nm : "";
       }
+      if (stmts->preference_get_by_decision->column_type(6) !=
+          soar_module::null_t) {
+        pref["numeric_value"] =
+            stmts->preference_get_by_decision->column_double(6);
+      }
       pref["rule"] = rule_nm ? rule_nm : "";
+      pref["osk"] = stmts->preference_get_by_decision->column_int(7) != 0;
 
       preferences.push_back(std::move(pref));
     }
