@@ -31,6 +31,8 @@
 #include "kernel.h"
 #include "soar_db.h"
 
+#include <nlohmann/json.hpp>
+
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -105,6 +107,12 @@ public:
 
   /* Query / JSON output */
   void print_decisions_json(agent *thisAgent, const std::string &name) const;
+
+  /* Read-only query of the recorded decisions: one JSON object per row,
+     column name -> value. args are bound to the ?s in order. Empty when no
+     operator is tracked. */
+  nlohmann::json select(const std::string &sql,
+                        const nlohmann::json &args) const;
 
 private:
   agent *my_agent;

@@ -31,6 +31,7 @@
 #include <ebc_variablize_sti.cpp>
 #include <episodic_memory.cpp>
 #include <explain_print.cpp>
+#include <explain_question.cpp>
 #include <explanation_memory.cpp>
 #include <explanation_settings.cpp>
 #include <exploration.cpp>

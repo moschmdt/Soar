@@ -28,7 +28,7 @@ cmake --workflow --preset Debug-static   # configure + build + test
 cmake --install build/Debug              # installs to ./install/
 ```
 
-Useful presets (see `CMakePresets.json`): `Debug-static`, `Debug-shared`, `Release-static`, `Release-shared`, `Debug-test-asan`, `Debug-swig`.
+Useful presets (see `CMakePresets.json`): `Debug-static`, `Debug-shared`, `Release-static`, `Release-shared`, `Debug-test-asan`, `Debug-swig`. Add `-DMCP=ON` to also build the MCP server `soar-mcp`.
 
 Generate `compile_commands.json` for IDE IntelliSense: it is generated automatically by CMake (`CMAKE_EXPORT_COMPILE_COMMANDS=ON`).
 
@@ -123,6 +123,7 @@ Supporting layers: `Core/ConnectionSML/` (socket transport), `Core/ElementXML/` 
 | `explanation_based_chunking/` | Chunking / EBC learning |
 | `explanation_memory/` | Explainability/trace subsystem |
 | `operator_explanation/` | `OperatorExplanationManager` — tracks why operators were selected, SQLite-backed |
+| `explain_question/` | `explain question` — question words → datamap terms → WMEs; MCP server in `SoarMCP/` (option `MCP`), see `docs/explain-question.md` |
 | `reinforcement_learning/` | RL module |
 | `interface/` | Kernel-level interface wiring |
 | `output_manager/` | `printa_sf()` and trace output (custom format engine, not printf) |

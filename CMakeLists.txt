@@ -15,6 +15,7 @@ find_package(nlohmann_json REQUIRED)
 # FetchContent does not allow to set options for dependencies.
 option(BUILD_TESTS "Build tests" OFF)
 option(CLI "Build Soar command line interface" OFF)
+option(MCP "Build the Soar MCP server (soar-mcp)" OFF)
 option(SWIG "Build all SWIG bindings" OFF)
 option(SWIG_PYTHON "Build Python SWIG bindings" OFF)
 option(SWIG_JAVA "Build Java SWIG bindings" OFF)
@@ -57,6 +58,7 @@ file(GLOB_RECURSE HEADERS
   "Core/SoarKernel/src/debug_code/*.h"
   "Core/SoarKernel/src/decision_process/*.h"
   "Core/SoarKernel/src/episodic_memory/*.h"
+  "Core/SoarKernel/src/explain_question/*.h"
   "Core/SoarKernel/src/explanation_based_chunking/*.h"
   "Core/SoarKernel/src/explanation_memory/*.h"
   "Core/SoarKernel/src/operator_explanation/*.h"
@@ -101,6 +103,7 @@ target_include_directories(${PROJECT_NAME}_lib PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Core/SoarKernel/src/debug_code>
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Core/SoarKernel/src/decision_process>
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Core/SoarKernel/src/episodic_memory>
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Core/SoarKernel/src/explain_question>
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Core/SoarKernel/src/explanation_based_chunking>
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Core/SoarKernel/src/explanation_memory>
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Core/SoarKernel/src/operator_explanation>
@@ -203,6 +206,11 @@ add_library(soar::soar_lib ALIAS ${PROJECT_NAME}_lib)
 if(CLI)
   message(STATUS "Soar: Building CLI")
   add_subdirectory(SoarCLI)
+endif()
+
+if(MCP)
+  message(STATUS "Soar: Building MCP server")
+  add_subdirectory(SoarMCP)
 endif()
 
 if(SWIG OR SWIG_PYTHON OR SWIG_JAVA OR SWIG_JAVASCRIPT)

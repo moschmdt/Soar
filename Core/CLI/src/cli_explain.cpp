@@ -18,17 +18,63 @@
 
 #include "agent.h"
 #include "condition.h"
+#include "explain_question.h"
 #include "explanation_memory.h"
 #include "misc.h"
 #include "operator_explanation.h"
 #include "output_manager.h"
 
+#include <fstream>
+#include <sstream>
 #include <string>
 
 using namespace cli;
 using namespace sml;
 
 bool is_explain_id(const std::string *pStringParameter) { return false; }
+
+bool CommandLineInterface::DoExplainQuestion(const std::string &question,
+                                             const std::string &datamapFile,
+                                             const std::string &language,
+                                             double threshold, int topK,
+                                             bool allStates, bool wmOnly,
+                                             bool json) {
+  agent *thisAgent = m_pAgentSML->GetSoarAgent();
+
+  /* A datamap file given here replaces the stored one for later questions */
+  if (!datamapFile.empty()) {
+    std::ifstream in(datamapFile);
+    if (!in) {
+      return SetError("Cannot read the datamap file '" + datamapFile + "'.");
+    }
+    std::ostringstream contents;
+    contents << in.rdbuf();
+    m_pAgentSML->SetDatamapJSON(contents.str().c_str());
+  }
+  const std::string &datamap = m_pAgentSML->GetDatamapJSON();
+  if (datamap.empty()) {
+    return SetError("No datamap is stored for this agent. Store its .vsa.json "
+                    "with the SML command set_datamap, or pass --datamap "
+                    "<file>.");
+  }
+
+  soar::explain::Options options;
+  options.threshold = threshold;
+  options.top_k = topK;
+  options.all_states = allStates;
+  options.language = language;
+  options.wm_only = wmOnly;
+  nlohmann::json result =
+      soar::explain::retrieve(thisAgent, question, datamap, options);
+  if (result.contains("error")) {
+    return SetError(result["error"].get<std::string>());
+  }
+
+  std::string output =
+      json ? result.dump() : soar::explain::format_retrieval(result);
+  thisAgent->outputManager->printa_sf(thisAgent, "%s", output.c_str());
+  return true;
+}
 
 bool CommandLineInterface::DoExplain(const std::string *pArg1,
                                      const std::string *pArg2, bool json) {

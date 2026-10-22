@@ -30,10 +30,21 @@ public:
     cli::Options opt;
     OptionsData optionsData[] = {{'j', "json", OPTARG_NONE},
                                  {'a', "all", OPTARG_NONE},
+                                 {'d', "datamap", OPTARG_REQUIRED},
+                                 {'l', "language", OPTARG_REQUIRED},
+                                 {'t', "threshold", OPTARG_REQUIRED},
+                                 {'k', "top-k", OPTARG_REQUIRED},
+                                 {'s', "scope", OPTARG_REQUIRED},
+                                 {'w', "wm-only", OPTARG_NONE},
                                  {0, 0, OPTARG_NONE}};
 
     bool json_flag = false;
     bool all_flag = false;
+    bool question_option = false;
+    bool wm_only = false;
+    std::string datamap_file, language, scope = "top";
+    double threshold = 0.7;
+    int top_k = 1;
 
     for (;;) {
       if (!opt.ProcessOptions(argv, optionsData)) {
@@ -52,6 +63,38 @@ public:
       case 'a':
         all_flag = true;
         break;
+      case 'd':
+        datamap_file = opt.GetOptionArgument();
+        question_option = true;
+        break;
+      case 'l':
+        language = opt.GetOptionArgument();
+        question_option = true;
+        break;
+      case 't':
+        if (!from_string(threshold, opt.GetOptionArgument()) || threshold < 0 ||
+            threshold > 1) {
+          return cli.SetError("--threshold needs a number between 0 and 1.");
+        }
+        question_option = true;
+        break;
+      case 'k':
+        if (!from_string(top_k, opt.GetOptionArgument()) || top_k < 1) {
+          return cli.SetError("--top-k needs a positive integer.");
+        }
+        question_option = true;
+        break;
+      case 'w':
+        wm_only = true;
+        question_option = true;
+        break;
+      case 's':
+        scope = opt.GetOptionArgument();
+        if (scope != "top" && scope != "all") {
+          return cli.SetError("--scope is either 'top' or 'all'.");
+        }
+        question_option = true;
+        break;
       }
     }
 
@@ -61,6 +104,28 @@ public:
     if (num_args > 0) {
       arg = argv[start_arg_position];
     }
+
+    /* explain question <words ...>: the remaining words are the question */
+    if (num_args > 0 && arg == "question") {
+      std::string question;
+      for (size_t i = start_arg_position + 1; i < argv.size(); i++) {
+        question += (question.empty() ? "" : " ") + argv[i];
+      }
+      if (question.empty()) {
+        return cli.SetError(
+            "Please give the question. Usage: explain question [--json] "
+            "[--datamap <file>] [--language en|de] [--threshold <x>] "
+            "[--top-k <n>] [--scope top|all] [--wm-only] <question>");
+      }
+      return cli.DoExplainQuestion(question, datamap_file, language, threshold,
+                                   top_k, scope == "all", wm_only, json_flag);
+    }
+    if (question_option) {
+      return cli.SetError("Options --datamap, --language, --threshold, "
+                          "--top-k, --scope and --wm-only are only valid "
+                          "with 'explain question'.");
+    }
+
     if (num_args > 1) {
       arg2 = argv[start_arg_position + 1];
     }

@@ -109,6 +109,10 @@ public:
                const std::string *pVal = 0, const epmem_time_id memory_id = 0);
   bool DoExplain(const std::string *pArg = 0, const std::string *pArg2 = 0,
                  bool json = false);
+  bool DoExplainQuestion(const std::string &question,
+                         const std::string &datamapFile,
+                         const std::string &language, double threshold,
+                         int topK, bool allStates, bool wmOnly, bool json);
   bool DoGP(const std::string &productionString);
   bool DoHelp(const std::vector<std::string> &argv);
   bool DoLearn(const LearnBitset &options);

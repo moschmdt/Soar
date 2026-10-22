@@ -37,6 +37,30 @@ target_compile_features(test_print_pattern_regex_gtest PUBLIC
     cxx_std_17
 )
 
+add_executable(test_explain_question_gtest UnitTests/ExplainQuestionTests.cpp)
+target_link_libraries(test_explain_question_gtest
+    PRIVATE
+    soar_lib
+    GTest::gtest
+    GTest::gtest_main
+)
+target_compile_features(test_explain_question_gtest PUBLIC
+    cxx_std_17
+)
+
+if(MCP)
+    add_executable(test_soar_mcp_gtest UnitTests/SoarMcpTests.cpp)
+    target_link_libraries(test_soar_mcp_gtest
+        PRIVATE
+        soar_mcp_server
+        GTest::gtest
+        GTest::gtest_main
+    )
+    target_compile_features(test_soar_mcp_gtest PUBLIC
+        cxx_std_17
+    )
+endif()
+
 add_executable(test_snapshot_gtest UnitTests/SnapshotTests.cpp)
 target_link_libraries(test_snapshot_gtest
     PRIVATE
@@ -53,4 +77,8 @@ if(BUILD_TESTING)
     add_test(NAME test_operator_explanation_gtest COMMAND test_operator_explanation_gtest)
     add_test(NAME test_print_pattern_regex_gtest COMMAND test_print_pattern_regex_gtest)
     add_test(NAME test_snapshot_gtest COMMAND test_snapshot_gtest)
+    add_test(NAME test_explain_question_gtest COMMAND test_explain_question_gtest)
+    if(MCP)
+        add_test(NAME test_soar_mcp_gtest COMMAND test_soar_mcp_gtest)
+    endif()
 endif()

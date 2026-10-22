@@ -810,6 +810,61 @@ void OperatorExplanationManager::print_decisions(
 }
 
 /* -----------------------------------------------------------------------
+   select  — read-only access for other explanation commands
+   ----------------------------------------------------------------------- */
+
+json OperatorExplanationManager::select(const std::string &sql,
+                                        const json &args) const {
+  json rows = json::array();
+  if (!stmts || db->get_status() != soar_module::connected) {
+    return rows;
+  }
+  sqlite3_stmt *st = nullptr;
+  if (sqlite3_prepare_v2(db->get_db(), sql.c_str(), -1, &st, nullptr) !=
+      SQLITE_OK) {
+    sqlite3_finalize(st);
+    return rows;
+  }
+  int param = 1;
+  for (const auto &a : args) {
+    if (a.is_number_integer()) {
+      sqlite3_bind_int64(st, param, a.get<int64_t>());
+    } else if (a.is_number()) {
+      sqlite3_bind_double(st, param, a.get<double>());
+    } else if (a.is_string()) {
+      sqlite3_bind_text(st, param, a.get<std::string>().c_str(), -1,
+                        SQLITE_TRANSIENT);
+    } else {
+      sqlite3_bind_null(st, param);
+    }
+    param++;
+  }
+  while (sqlite3_step(st) == SQLITE_ROW) {
+    json row = json::object();
+    for (int c = 0; c < sqlite3_column_count(st); c++) {
+      const char *name = sqlite3_column_name(st, c);
+      switch (sqlite3_column_type(st, c)) {
+      case SQLITE_INTEGER:
+        row[name] = static_cast<int64_t>(sqlite3_column_int64(st, c));
+        break;
+      case SQLITE_FLOAT:
+        row[name] = sqlite3_column_double(st, c);
+        break;
+      case SQLITE_NULL:
+        row[name] = nullptr;
+        break;
+      default:
+        row[name] = std::string(
+            reinterpret_cast<const char *>(sqlite3_column_text(st, c)));
+      }
+    }
+    rows.push_back(std::move(row));
+  }
+  sqlite3_finalize(st);
+  return rows;
+}
+
+/* -----------------------------------------------------------------------
    print_decisions_json  — JSON output for 'explain operator <name> --json'
    ----------------------------------------------------------------------- */
 
