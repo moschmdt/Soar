@@ -50,8 +50,11 @@ struct Config {
   bool translate = false;      /* language bridge: translate first */
   double risk_threshold = 0.5; /* ask the user above this worst-case risk */
   double threshold = 0.7;      /* alignment threshold of the matcher */
-  int top_k = 1;
+  int top_k = 0; /* 0: the linker's default */
   bool all_states = false;
+  std::string linker = "lexical"; /* or "embedding" (needs model_dir) */
+  std::string model_dir;
+  int span_words = 3;
 };
 
 /* Free text as command-line words: no Soar tokenizer specials, no leading

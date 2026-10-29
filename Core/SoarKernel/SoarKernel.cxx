@@ -29,6 +29,7 @@
 #include <ebc_variablize.cpp>
 #include <ebc_variablize_rl.cpp>
 #include <ebc_variablize_sti.cpp>
+#include <embedding_linker.cpp>
 #include <episodic_memory.cpp>
 #include <explain_print.cpp>
 #include <explain_question.cpp>

@@ -333,8 +333,14 @@ json Server::ask(const std::string &question) {
 
   std::ostringstream cmd;
   cmd << "explain question --json --threshold " << config.threshold
-      << " --top-k " << config.top_k << " --scope "
-      << (config.all_states ? "all" : "top");
+      << " --scope " << (config.all_states ? "all" : "top") << " --linker "
+      << config.linker << " --span " << config.span_words;
+  if (config.top_k > 0) {
+    cmd << " --top-k " << config.top_k;
+  }
+  if (!config.model_dir.empty()) {
+    cmd << " --model {" << config.model_dir << "}";
+  }
   if (translated) {
     cmd << " --language " << config.datamap_language;
   }

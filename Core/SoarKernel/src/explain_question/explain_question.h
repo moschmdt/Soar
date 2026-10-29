@@ -164,7 +164,8 @@ private:
 
 struct Options {
   double threshold = 0.7;
-  int top_k = 1;
+  int top_k = 0;               /* 0: the linker's default, 1 for lexical (score
+                                  levels), 5 for embedding (targets) */
   bool all_states = false;     /* follow paths from every state, not only the
                                   top state */
   std::string language;        /* of the concepts; empty: detect it */
@@ -172,6 +173,20 @@ struct Options {
   bool wm_only = false;        /* only the WMEs along matched datamap paths */
   int max_rules_per_term = 10; /* a rule-name word in more rules than this
                                   says nothing about the question */
+
+  /* How question and datamap are linked. "lexical" compares character
+     trigrams of the question's content words (stopword lists, English and
+     German only). "embedding" compares sentence embeddings of the question's
+     word spans with documents about the datamap items and the rule names,
+     for any language the model knows (BAAI/bge-m3, see embedding_linker.h).
+     The embedding linker returns the top_k best datamap targets and the
+     rule_top_k best rules, however low their scores; threshold does not
+     apply to it. */
+  std::string linker = "lexical";
+  std::string model_dir;  /* embedding: the model directory; empty: the
+                             environment variable SOAR_EMBEDDING_MODEL */
+  int span_words = 3;     /* embedding: longest word span of the question */
+  int rule_top_k = 3;     /* embedding: rules to return */
 };
 
 /* Runs the retrieval for one question and returns its result as JSON:

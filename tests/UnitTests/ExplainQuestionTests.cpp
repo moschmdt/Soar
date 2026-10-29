@@ -1,9 +1,11 @@
 #include <gtest/gtest.h>
 
+#include "embedding_linker.h"
 #include "explain_question.h"
 #include "sml_Client.h"
 
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 
 namespace {
@@ -273,6 +275,43 @@ TEST_F(ExplainQuestionTest, ScopeAllFollowsEveryState) {
   nlohmann::json top = Ask("--scope top Which jug?");
   nlohmann::json all = Ask("--scope all Which jug?");
   EXPECT_GE(all["results"].size(), top["results"].size());
+}
+
+TEST_F(ExplainQuestionTest, RejectsAnUnknownLinker) {
+  ASSERT_TRUE(agent->SetDatamap(DATAMAP));
+  agent->ExecuteCommandLine("explain question --linker magic Which jug?");
+  EXPECT_FALSE(agent->GetLastCommandLineResult());
+}
+
+TEST_F(ExplainQuestionTest, EmbeddingLinkerNeedsAModel) {
+  ASSERT_TRUE(agent->SetDatamap(DATAMAP));
+  std::string out = agent->ExecuteCommandLine(
+      "explain question --linker embedding --model /nonexistent/model "
+      "Which jug?");
+  EXPECT_FALSE(agent->GetLastCommandLineResult());
+  EXPECT_FALSE(out.empty());
+}
+
+/* Needs the bge-m3 model directory in SOAR_EMBEDDING_MODEL and a build with
+   ONNX Runtime */
+TEST_F(ExplainQuestionTest, EmbeddingLinkerLinksAGermanQuestion) {
+  const char *model = std::getenv("SOAR_EMBEDDING_MODEL");
+  if (!model || !soar::explain::SentenceEmbedder::compiled_in()) {
+    GTEST_SKIP() << "Needs SOAR_EMBEDDING_MODEL and a build with ONNXRUNTIME.";
+  }
+  ASSERT_TRUE(agent->SetDatamap(DATAMAP));
+  nlohmann::json r =
+      Ask(std::string("--linker embedding --model {") + model +
+          "} --top-k 4 Wie viel Wasser ist in den Krügen?");
+  EXPECT_EQ(r["linker"], "embedding");
+  EXPECT_EQ(r["mappings"].size(), 4u);
+  for (const auto &m : r["mappings"]) {
+    EXPECT_LE(m["score"].get<double>(), 1.0);
+    EXPECT_GT(m["score"].get<double>(), 0.0);
+  }
+  /* the German words are not dropped as stopwords */
+  EXPECT_EQ(r["concepts"][0], "Wie");
+  EXPECT_FALSE(r["results"].empty());
 }
 
 } // namespace

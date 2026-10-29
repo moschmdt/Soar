@@ -36,15 +36,19 @@ public:
                                  {'k', "top-k", OPTARG_REQUIRED},
                                  {'s', "scope", OPTARG_REQUIRED},
                                  {'w', "wm-only", OPTARG_NONE},
+                                 {'r', "linker", OPTARG_REQUIRED},
+                                 {'m', "model", OPTARG_REQUIRED},
+                                 {'n', "span", OPTARG_REQUIRED},
                                  {0, 0, OPTARG_NONE}};
 
     bool json_flag = false;
     bool all_flag = false;
     bool question_option = false;
     bool wm_only = false;
-    std::string datamap_file, language, scope = "top";
+    std::string datamap_file, language, scope = "top", linker = "lexical",
+        model_dir;
     double threshold = 0.7;
-    int top_k = 1;
+    int top_k = 0, span_words = 3;
 
     for (;;) {
       if (!opt.ProcessOptions(argv, optionsData)) {
@@ -88,6 +92,24 @@ public:
         wm_only = true;
         question_option = true;
         break;
+      case 'r':
+        linker = opt.GetOptionArgument();
+        if (linker != "lexical" && linker != "embedding") {
+          return cli.SetError("--linker is either 'lexical' or 'embedding'.");
+        }
+        question_option = true;
+        break;
+      case 'm':
+        model_dir = opt.GetOptionArgument();
+        question_option = true;
+        break;
+      case 'n':
+        if (!from_string(span_words, opt.GetOptionArgument()) ||
+            span_words < 1) {
+          return cli.SetError("--span needs a positive integer.");
+        }
+        question_option = true;
+        break;
       case 's':
         scope = opt.GetOptionArgument();
         if (scope != "top" && scope != "all") {
@@ -115,14 +137,18 @@ public:
         return cli.SetError(
             "Please give the question. Usage: explain question [--json] "
             "[--datamap <file>] [--language en|de] [--threshold <x>] "
-            "[--top-k <n>] [--scope top|all] [--wm-only] <question>");
+            "[--top-k <n>] [--scope top|all] [--wm-only] "
+            "[--linker lexical|embedding] [--model <dir>] [--span <n>] "
+            "<question>");
       }
       return cli.DoExplainQuestion(question, datamap_file, language, threshold,
-                                   top_k, scope == "all", wm_only, json_flag);
+                                   top_k, scope == "all", wm_only, linker,
+                                   model_dir, span_words, json_flag);
     }
     if (question_option) {
       return cli.SetError("Options --datamap, --language, --threshold, "
-                          "--top-k, --scope and --wm-only are only valid "
+                          "--top-k, --scope, --wm-only, --linker, --model and "
+                          "--span are only valid "
                           "with 'explain question'.");
     }
 

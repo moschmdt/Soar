@@ -26,7 +26,8 @@ const char *const USAGE =
     "                [--datamap <file.vsa.json>] [--datamap-language en]\n"
     "                [--questions <dataset.csv>] [--criticality <file.json>]\n"
     "                [--bridge none|translate] [--risk-threshold 0.5]\n"
-    "                [--threshold 0.7] [--top-k 1] [--scope top|all]\n"
+    "                [--threshold 0.7] [--top-k n] [--scope top|all]\n"
+    "                [--linker lexical|embedding] [--model <dir>] [--span 3]\n"
     "\n"
     "  --connect     use the agent of a running kernel (soar -l, soar_ros)\n"
     "  --snapshot    start a kernel and load this Soar snapshot (needs "
@@ -36,7 +37,14 @@ const char *const USAGE =
     "(Question;Group;Q_Importance)\n"
     "  --criticality JSON object category -> criticality in [0, 1]\n"
     "  --bridge      translate questions into the datamap language via MCP "
-    "sampling\n";
+    "sampling\n"
+    "  --linker      lexical: character trigrams of the content words "
+    "(English, German);\n"
+    "                embedding: sentence embeddings of word spans, any language "
+    "the model\n"
+    "                knows (needs --model or SOAR_EMBEDDING_MODEL and a build "
+    "with ONNX Runtime)\n"
+    "  --model       directory with the bge-m3 model.onnx and tokenizer.json\n";
 
 bool read_file(const std::string &path, std::string &contents) {
   std::ifstream in(path, std::ios::binary);
@@ -94,6 +102,13 @@ int main(int argc, char **argv) {
       config.threshold = std::stod(v);
     } else if (a == "--top-k" && value(v)) {
       config.top_k = std::stoi(v);
+    } else if (a == "--linker" && value(v)) {
+      ok = v == "lexical" || v == "embedding";
+      config.linker = v;
+    } else if (a == "--model" && value(v)) {
+      config.model_dir = v;
+    } else if (a == "--span" && value(v)) {
+      config.span_words = std::stoi(v);
     } else if (a == "--scope" && value(v)) {
       ok = v == "top" || v == "all";
       config.all_states = v == "all";

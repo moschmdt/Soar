@@ -16,6 +16,9 @@ find_package(nlohmann_json REQUIRED)
 option(BUILD_TESTS "Build tests" OFF)
 option(CLI "Build Soar command line interface" OFF)
 option(MCP "Build the Soar MCP server (soar-mcp)" OFF)
+# ONNX Runtime for embedding-based question linking in explain question. Conan
+# switches it on when installed with -o "&:with_onnxruntime=True".
+option(ONNXRUNTIME "Link ONNX Runtime" OFF)
 option(SWIG "Build all SWIG bindings" OFF)
 option(SWIG_PYTHON "Build Python SWIG bindings" OFF)
 option(SWIG_JAVA "Build Java SWIG bindings" OFF)
@@ -121,6 +124,13 @@ target_include_directories(${PROJECT_NAME}_lib PUBLIC
   $<INSTALL_INTERFACE:include/soar>
 )
 target_link_libraries(${PROJECT_NAME}_lib PUBLIC SQLite::SQLite3 spdlog::spdlog nlohmann_json::nlohmann_json)
+
+if(ONNXRUNTIME)
+  message(STATUS "Soar: Linking ONNX Runtime")
+  find_package(onnxruntime REQUIRED)
+  target_link_libraries(${PROJECT_NAME}_lib PRIVATE onnxruntime::onnxruntime)
+  target_compile_definitions(${PROJECT_NAME}_lib PRIVATE SOAR_ONNXRUNTIME)
+endif()
 
 set_target_properties(${PROJECT_NAME}_lib
   PROPERTIES

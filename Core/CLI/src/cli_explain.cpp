@@ -38,7 +38,9 @@ bool CommandLineInterface::DoExplainQuestion(const std::string &question,
                                              const std::string &language,
                                              double threshold, int topK,
                                              bool allStates, bool wmOnly,
-                                             bool json) {
+                                             const std::string &linker,
+                                             const std::string &modelDir,
+                                             int spanWords, bool json) {
   agent *thisAgent = m_pAgentSML->GetSoarAgent();
 
   /* A datamap file given here replaces the stored one for later questions */
@@ -64,6 +66,9 @@ bool CommandLineInterface::DoExplainQuestion(const std::string &question,
   options.all_states = allStates;
   options.language = language;
   options.wm_only = wmOnly;
+  options.linker = linker;
+  options.model_dir = modelDir;
+  options.span_words = spanWords;
   nlohmann::json result =
       soar::explain::retrieve(thisAgent, question, datamap, options);
   if (result.contains("error")) {

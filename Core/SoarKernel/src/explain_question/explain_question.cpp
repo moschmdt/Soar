@@ -5,6 +5,8 @@
 
 #include "explain_question.h"
 
+#include "embedding_linker.h"
+
 #include "agent.h"
 #include "instantiation.h"
 #include "operator_explanation.h"
@@ -18,6 +20,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <deque>
 #include <functional>
 #include <iterator>
@@ -1092,6 +1095,252 @@ json rule_evidence(agent *thisAgent, const std::vector<std::string> &concepts,
   return mappings;
 }
 
+/* ---------- Embedding linker ---------- */
+
+bool embedding_word_char(uint32_t cp) {
+  if (cp < 0x80) {
+    return (cp >= 'a' && cp <= 'z') || (cp >= 'A' && cp <= 'Z') ||
+           (cp >= '0' && cp <= '9');
+  }
+  if (cp == 0xAA || cp == 0xB5 || cp == 0xBA) {
+    return true;
+  }
+  if (cp < 0xC0 || cp == 0xD7 || cp == 0xF7) {
+    return false;
+  }
+  /* general punctuation, CJK punctuation, fullwidth punctuation */
+  return !((cp >= 0x2000 && cp <= 0x206F) || (cp >= 0x3000 && cp <= 0x303F) ||
+           (cp >= 0xFF00 && cp <= 0xFF0F));
+}
+
+/* The words of a question in any language: runs of letters and digits, with
+   hyphens between them. Case and word forms are kept; no word is dropped. */
+std::vector<std::string> question_words(const std::string &question) {
+  std::vector<std::string> words;
+  std::string word;
+  std::vector<uint32_t> cps = decode_utf8(question);
+  for (size_t i = 0; i < cps.size(); i++) {
+    if (embedding_word_char(cps[i])) {
+      append_utf8(word, cps[i]);
+    } else if (cps[i] == '-' && !word.empty() && i + 1 < cps.size() &&
+               embedding_word_char(cps[i + 1])) {
+      word += '-';
+    } else if (!word.empty()) {
+      words.push_back(word);
+      word.clear();
+    }
+  }
+  if (!word.empty()) {
+    words.push_back(word);
+  }
+  return words;
+}
+
+/* All runs of 1 to max_words consecutive words */
+std::vector<std::string> word_spans(const std::vector<std::string> &words,
+                                    int max_words) {
+  std::vector<std::string> spans;
+  for (int n = 1; n <= max_words; n++) {
+    for (size_t i = 0; i + n <= words.size(); i++) {
+      std::string span = words[i];
+      for (int k = 1; k < n; k++) {
+        span += " " + words[i + k];
+      }
+      spans.push_back(span);
+    }
+  }
+  return spans;
+}
+
+std::string spaced(std::string s) {
+  std::replace(s.begin(), s.end(), '-', ' ');
+  return s;
+}
+
+/* The documents the question is compared with, each with the datamap targets
+   it stands for: an item's path, its comments, and its enumeration values
+   named after the attribute */
+struct Document {
+  std::string kind; /* "attribute", "comment" or "value" */
+  std::set<std::tuple<Path, bool, std::string>> targets;
+};
+
+std::map<std::string, Document> datamap_documents(const Datamap &datamap) {
+  std::map<std::string, Document> docs;
+  auto add = [&](const std::string &text, const char *kind, const Path &path,
+                 bool has_value, const std::string &value) {
+    Document &d = docs[text];
+    if (d.kind.empty()) {
+      d.kind = kind;
+    }
+    d.targets.insert({path, has_value, value});
+  };
+  for (const auto &item : datamap.items) {
+    std::string base, last = spaced(item.path.back());
+    for (const auto &a : item.path) {
+      base += (base.empty() ? "" : " ") + spaced(a);
+    }
+    add(base, "attribute", item.path, false, "");
+    for (const auto &c : item.comments) {
+      add(last + ": " + c, "comment", item.path, false, "");
+    }
+    for (const auto &c : item.choices) {
+      add(last + " " + spaced(c), "value", item.path, true, c);
+    }
+  }
+  return docs;
+}
+
+/* The top_k datamap targets that the question's spans resemble most. The
+   score is the cosine of the best span and the best document of the target.
+   Targets with the same rounded score are ordered by path. */
+std::vector<Mapping> match_embedding(SentenceEmbedder &embedder,
+                                     const std::vector<std::string> &spans,
+                                     const Datamap &datamap, int top_k,
+                                     std::string &error) {
+  std::vector<Mapping> mappings;
+  if (spans.empty()) {
+    return mappings;
+  }
+  std::map<std::string, Document> docs = datamap_documents(datamap);
+  std::vector<std::string> texts = spans;
+  for (const auto &kv : docs) {
+    texts.push_back(kv.first);
+  }
+  auto vectors = embedder.embed(texts, error);
+  if (vectors.size() != texts.size()) {
+    return mappings;
+  }
+  struct Candidate {
+    double score = -2.0;
+    std::string span, doc, kind;
+  };
+  std::map<std::tuple<Path, bool, std::string>, Candidate> candidates;
+  size_t d = spans.size();
+  for (const auto &kv : docs) {
+    double best = -2.0;
+    size_t best_span = 0;
+    for (size_t i = 0; i < spans.size(); i++) {
+      double s = dot(vectors[i], vectors[d]);
+      if (s > best) {
+        best = s;
+        best_span = i;
+      }
+    }
+    for (const auto &tg : kv.second.targets) {
+      Candidate &c = candidates[tg];
+      if (round4(best) > c.score) {
+        c = {round4(best), spans[best_span], kv.first, kv.second.kind};
+      }
+    }
+    d++;
+  }
+  std::vector<std::pair<std::tuple<Path, bool, std::string>, Candidate>> ranked(
+      candidates.begin(), candidates.end());
+  std::stable_sort(ranked.begin(), ranked.end(), [](const auto &a, const auto &b) {
+    return a.second.score > b.second.score;
+  });
+  for (size_t i = 0; i < ranked.size() && static_cast<int>(i) < top_k; i++) {
+    const auto &tg = ranked[i].first;
+    const Candidate &c = ranked[i].second;
+    mappings.push_back({c.span,
+                        c.doc,
+                        c.score,
+                        c.kind,
+                        {{std::get<0>(tg), std::get<1>(tg), std::get<2>(tg)}}});
+  }
+  return mappings;
+}
+
+/* A rule name as a document: its words without the numbers that tell
+   generated rules apart (blocks-world*RL*select*four-blocks*193) */
+std::string rule_document(const std::string &name) {
+  std::string doc, word;
+  auto flush = [&]() {
+    bool digits = !word.empty();
+    for (char c : word) {
+      digits = digits && c >= '0' && c <= '9';
+    }
+    if (!word.empty() && !digits) {
+      doc += (doc.empty() ? "" : " ") + word;
+    }
+    word.clear();
+  };
+  for (char c : name) {
+    if (c == '*' || c == '-' || c == ' ') {
+      flush();
+    } else {
+      word += c;
+    }
+  }
+  flush();
+  return doc;
+}
+
+/* The rule_top_k rule documents that the question's spans resemble most, and
+   the rules behind them. A document that many rules share says nothing
+   specific, as for the lexical linker, and is skipped. */
+json rule_evidence_embedding(agent *thisAgent, SentenceEmbedder &embedder,
+                             const std::vector<std::string> &spans,
+                             const Options &options, Evidence &ev,
+                             std::string &error) {
+  json mappings = json::array();
+  std::map<std::string, std::vector<const production *>> by_document;
+  for (const production *p : all_rules(thisAgent)) {
+    by_document[rule_document(rule_name(p))].push_back(p);
+  }
+  std::vector<std::string> docs, texts = spans;
+  for (const auto &kv : by_document) {
+    if (!kv.first.empty() &&
+        static_cast<int>(kv.second.size()) <= options.max_rules_per_term) {
+      docs.push_back(kv.first);
+      texts.push_back(kv.first);
+    }
+  }
+  if (spans.empty() || docs.empty()) {
+    return mappings;
+  }
+  auto vectors = embedder.embed(texts, error);
+  if (vectors.size() != texts.size()) {
+    return mappings;
+  }
+  struct Scored {
+    double score;
+    size_t doc, span;
+  };
+  std::vector<Scored> scored;
+  for (size_t d = 0; d < docs.size(); d++) {
+    Scored best{-2.0, d, 0};
+    for (size_t i = 0; i < spans.size(); i++) {
+      double s = dot(vectors[i], vectors[spans.size() + d]);
+      if (s > best.score) {
+        best.score = s;
+        best.span = i;
+      }
+    }
+    best.score = round4(best.score);
+    scored.push_back(best);
+  }
+  std::stable_sort(scored.begin(), scored.end(),
+                   [&](const Scored &a, const Scored &b) {
+                     return a.score != b.score ? a.score > b.score
+                                               : docs[a.doc] < docs[b.doc];
+                   });
+  for (size_t i = 0;
+       i < scored.size() && static_cast<int>(i) < options.rule_top_k; i++) {
+    json names = json::array();
+    for (const production *p : by_document[docs[scored[i].doc]]) {
+      names.push_back(rule_name(p));
+      add_rule(ev, p, "rule", scored[i].score);
+    }
+    mappings.push_back({{"question_term", spans[scored[i].span]},
+                        {"rule_term", docs[scored[i].doc]},
+                        {"score", scored[i].score},
+                        {"rules", names}});
+  }
+  return mappings;
+}
+
 std::map<std::string, const production *> rules_by_name(agent *thisAgent) {
   std::map<std::string, const production *> rules;
   for (const production *p : all_rules(thisAgent)) {
@@ -1394,9 +1643,39 @@ json retrieve(agent *thisAgent, const std::string &question,
 
   std::string lang =
       options.language.empty() ? detect_language(question) : options.language;
-  std::vector<std::string> concepts = extract_concepts(question, lang);
-  std::vector<Mapping> mappings =
-      match(concepts, datamap, lang, options.threshold, options.top_k);
+  const bool embedding = options.linker == "embedding";
+  if (!embedding && options.linker != "lexical") {
+    return json{{"error", "The linker is either 'lexical' or 'embedding'."}};
+  }
+  std::vector<std::string> concepts, spans;
+  std::vector<Mapping> mappings;
+  SentenceEmbedder *embedder = nullptr;
+  error.clear();
+  if (embedding) {
+    std::string dir = options.model_dir;
+    if (dir.empty() && std::getenv("SOAR_EMBEDDING_MODEL")) {
+      dir = std::getenv("SOAR_EMBEDDING_MODEL");
+    }
+    if (dir.empty()) {
+      return json{{"error", "The embedding linker needs a model directory: "
+                            "--model <dir> or SOAR_EMBEDDING_MODEL."}};
+    }
+    embedder = SentenceEmbedder::open(dir, error);
+    if (!embedder) {
+      return json{{"error", error}};
+    }
+    concepts = question_words(question);
+    spans = word_spans(concepts, std::max(1, options.span_words));
+    mappings = match_embedding(*embedder, spans, datamap,
+                               options.top_k > 0 ? options.top_k : 5, error);
+    if (!error.empty()) {
+      return json{{"error", error}};
+    }
+  } else {
+    concepts = extract_concepts(question, lang);
+    mappings = match(concepts, datamap, lang, options.threshold,
+                     options.top_k > 0 ? options.top_k : 1);
+  }
   std::vector<QueryPath> query = build_query(mappings);
 
   /* one read of working memory, so all paths see the same cycle */
@@ -1439,7 +1718,17 @@ json retrieve(agent *thisAgent, const std::string &question,
     json path_items = ev.items;
     provenance_evidence(thisAgent, wm, path_items, ev);
     operator_evidence(thisAgent, wm, log, mappings, ev);
-    rule_mappings = rule_evidence(thisAgent, concepts, lang, options, ev);
+    if (embedding) {
+      rule_mappings =
+          rule_evidence_embedding(thisAgent, *embedder, spans, options, ev, error);
+      if (!error.empty()) {
+        return json{{"error", error}};
+      }
+    } else {
+      Options lexical = options;
+      lexical.top_k = options.top_k > 0 ? options.top_k : 1;
+      rule_mappings = rule_evidence(thisAgent, concepts, lang, lexical, ev);
+    }
     context_evidence(thisAgent, wm, log, ev);
   }
 
@@ -1447,6 +1736,7 @@ json retrieve(agent *thisAgent, const std::string &question,
   out["question"] = question;
   out["language"] = lang;
   out["concepts"] = concepts;
+  out["linker"] = options.linker;
   out["mappings"] = json::array();
   for (const auto &m : mappings) {
     json targets = json::array();

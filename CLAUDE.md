@@ -19,6 +19,7 @@ pip install conan
 conan profile detect --force
 conan install . --build=missing
 conan install . --build=missing -s build_type=Debug
+conan install . --build=missing -o "&:with_onnxruntime=True"   # optional: ONNX Runtime (built from source, long)
 ```
 
 Then build + install:
@@ -149,4 +150,4 @@ Launch kernel in listen mode: `install/bin/soar -l -p 12121` (the `-l` flag, not
 
 ## Dependencies
 
-Runtime (managed by Conan for CMake): `SQLite3`, `spdlog`, `nlohmann_json`. SWIG is optional for language bindings (Python, Java, JavaScript). SVS (Spatial Visual System) is disabled by default (`NO_SVS` define).
+Runtime (managed by Conan for CMake): `SQLite3`, `spdlog`, `nlohmann_json`, and optionally `onnxruntime` (Conan option `with_onnxruntime`, which turns on the CMake option `ONNXRUNTIME`). SWIG is optional for language bindings (Python, Java, JavaScript). SVS (Spatial Visual System) is disabled by default (`NO_SVS` define).

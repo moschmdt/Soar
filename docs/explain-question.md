@@ -30,11 +30,28 @@ Every element has the format of the gold traces in the explainable-soar-agents t
 
 All of this is deterministic. One question reads working memory once, so all paths see the same decision cycle.
 
+## Linking with embeddings (any language)
+
+`--linker embedding` replaces steps 1 and 2 with a multilingual sentence-embedding model, [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3), run with ONNX Runtime. It needs no stopword list or word-form rules, so it works for every language the model knows (100+), against the English datamap.
+
+1. The question is split into words, and every run of 1 to 3 consecutive words (`--span`) is a **span**. No word is dropped.
+2. Each datamap item becomes **documents**: its path (`operator fill jug`), each comment (`empty: jug is empty`) and each enumeration value named after its attribute (`name fill`). Spans and documents are embedded (CLS pooling, unit length).
+3. The score of a datamap target is the largest cosine of any span with any of its documents. The `--top-k` best targets (default 5) become the mappings; a mapping that comes from an enumeration value filters the path's last WME as before. There is no threshold: the cosines of this model are not calibrated (unrelated short texts reach 0.4 to 0.5), so a rank is used, and the score is only reported.
+4. Rules are linked the same way. Their names are documents (`water-jug*propose*fill` is `water jug propose fill`, without number-only parts), and the `rule_top_k` best (3) are returned with their firing counts. A document shared by more than 10 rules, such as the generated rules of an RL agent, is skipped.
+5. The paths are followed in working memory and the other evidence is collected as before.
+
+The model directory holds `model.onnx` with `model.onnx_data` and `tokenizer.json`, directly or in an `onnx` subdirectory (the `onnx` directory of the Hugging Face repository; 2.3 GB in fp32). Pass it with `--model <dir>` or the environment variable `SOAR_EMBEDDING_MODEL`. Soar must be built with ONNX Runtime (Conan option `with_onnxruntime`, see `CLAUDE.md`).
+
+- The model is loaded on the first question and kept for the life of the process: about 1.5 s and 1.2 GB of memory. The documents of a datamap and of the rule names are embedded once; the first question on an agent takes up to 9 s on 8 threads, later ones 0.1 to 0.3 s (lexical: 0.05 s).
+- The tokenizer is implemented in `embedding_linker.cpp` and gives the same token ids as the Hugging Face tokenizer on 6,389 test texts, including Unicode normalization (ligatures, full-width forms, decomposed umlauts). The text `<s>` in a question is ordinary text, not a control token.
+- The number of ONNX threads (`SOAR_EMBEDDING_THREADS`, default half of the cores, at most 8) changes only speed: on 60 targets of two questions, scores rounded to four decimals and their order were identical with 1 and 8 threads.
+
 ## The command
 
 ```text
 explain question [--json] [--datamap <file>] [--language en|de] [--threshold <x>]
-                 [--top-k <n>] [--scope top|all] [--wm-only] <question ...>
+                 [--top-k <n>] [--scope top|all] [--wm-only]
+                 [--linker lexical|embedding] [--model <dir>] [--span <n>] <question ...>
 ```
 
 | Option | Default | Meaning |
@@ -43,9 +60,12 @@ explain question [--json] [--datamap <file>] [--language en|de] [--threshold <x>
 | `--datamap <file>`, `-d` | | read this `.vsa.json` and keep it for later questions |
 | `--language <en\|de>`, `-l` | detected | the language of the question's stopwords and inflection endings |
 | `--threshold <x>`, `-t` | 0.7 | minimum alignment score of a mapping |
-| `--top-k <n>`, `-k` | 1 | number of best score levels kept per concept; terms with the same score share a level |
+| `--top-k <n>`, `-k` | 1 / 5 | lexical: number of best score levels kept per concept; terms with the same score share a level. Embedding: number of best targets |
 | `--scope <top\|all>`, `-s` | top | follow the paths from the top state only, or from every state |
 | `--wm-only`, `-w` | off | only the path WMEs, no other evidence |
+| `--linker <lexical\|embedding>`, `-r` | lexical | how the question is linked to the datamap (see above) |
+| `--model <dir>`, `-m` | `$SOAR_EMBEDDING_MODEL` | embedding: the model directory |
+| `--span <n>`, `-n` | 3 | embedding: longest span of words |
 
 The datamap comes from the SML command `set_datamap` (`Agent::SetDatamap()` in ClientSML), which stores a project's `.vsa.json` in the kernel, or from `--datamap`. The rest of the line is the question. Characters the command line treats specially (`; # " | { } \`) cannot be part of it; clients replace them with spaces, which the matcher ignores anyway.
 
@@ -110,8 +130,10 @@ The server needs no LLM of its own and never runs the agent. It sends nothing to
 
 ## Limitations
 
-- The matching is lexical. A question whose words do not appear in the datamap ("What are you trying to achieve?" for `^desired`) finds nothing. Datamap comments are matched, so describing an attribute in its comment widens what it is found by.
-- The stopword lists and inflection endings cover English and German. Other languages are matched without stopwords.
+- The lexical matching compares words. A question whose words do not appear in the datamap ("What are you trying to achieve?" for `^desired`) finds nothing. Datamap comments are matched, so describing an attribute in its comment widens what it is found by.
+- The lexical linker's stopword lists and inflection endings cover English and German. Other languages are matched without stopwords. The embedding linker has no such lists.
+- The embedding linker always returns its `top-k` targets, however low their scores. A question about something the agent does not have still gets five paths. The scores (0.5 to 0.7 for weak matches, above 0.9 for clear ones) are not probabilities; do not use them as the alignment of a risk score without calibration.
+- The embedding model is a 2.3 GB file and about 1.2 GB of memory. A quantized model or a smaller one would need its own evaluation.
 - Decisions are only known while operators are tracked (`explain track-operator --all`).
 - The context makes the result large: on the explainable-soar-agents test agents about 150 elements, roughly 20,000 characters of JSON, per question. It is what lets questions without a matching word ("Why haven't you started yet?") be answered, so `--wm-only` is the way to compare without it.
 - Episodic memory is not searched yet.

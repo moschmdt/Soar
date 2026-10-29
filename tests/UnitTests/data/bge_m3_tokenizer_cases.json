@@ -1,0 +1,11891 @@
+{
+"model": "BAAI/bge-m3",
+"tokenizer": "onnx/tokenizer.json",
+"cases": [
+{
+"text": "Did you empty the big jug recently?",
+"ids": [
+0,
+37307,
+398,
+201505,
+70,
+6957,
+103863,
+78684,
+32,
+2
+]
+},
+{
+"text": "Hast du vor Kurzem den großen Krug ausgeleert?",
+"ids": [
+0,
+149240,
+115,
+1248,
+59985,
+195,
+168,
+30909,
+28160,
+177,
+20609,
+133,
+2529,
+32,
+2
+]
+},
+{
+"text": "Which block are you holding?",
+"ids": [
+0,
+130078,
+46389,
+621,
+398,
+104064,
+32,
+2
+]
+},
+{
+"text": "Welchen Block hältst du gerade?",
+"ids": [
+0,
+76593,
+19,
+80231,
+101657,
+271,
+115,
+24187,
+32,
+2
+]
+},
+{
+"text": "How do you move a block?",
+"ids": [
+0,
+11249,
+54,
+398,
+25813,
+10,
+46389,
+32,
+2
+]
+},
+{
+"text": "Wie bewegst du einen Block?",
+"ids": [
+0,
+4887,
+186,
+12900,
+271,
+115,
+1918,
+80231,
+32,
+2
+]
+},
+{
+"text": "Where is block D right now?",
+"ids": [
+0,
+78662,
+83,
+46389,
+391,
+7108,
+5036,
+32,
+2
+]
+},
+{
+"text": "Wo liegt Block D gerade?",
+"ids": [
+0,
+13787,
+20267,
+80231,
+391,
+24187,
+32,
+2
+]
+},
+{
+"text": "How much water is in the jugs?",
+"ids": [
+0,
+11249,
+5045,
+7401,
+83,
+23,
+70,
+103863,
+7,
+32,
+2
+]
+},
+{
+"text": "Wie viel Wasser ist in den Krügen?",
+"ids": [
+0,
+4887,
+6179,
+23679,
+443,
+23,
+168,
+341,
+18687,
+1409,
+32,
+2
+]
+},
+{
+"text": "Which move failed when you thought it through?",
+"ids": [
+0,
+130078,
+25813,
+165523,
+3229,
+398,
+17569,
+442,
+8305,
+32,
+2
+]
+},
+{
+"text": "Welcher Zug ist beim Vorausdenken gescheitert?",
+"ids": [
+0,
+76593,
+42,
+96309,
+443,
+11111,
+210740,
+52864,
+39263,
+20908,
+2529,
+32,
+2
+]
+},
+{
+"text": "What are you trying to achieve?",
+"ids": [
+0,
+4865,
+621,
+398,
+31577,
+47,
+69307,
+32,
+2
+]
+},
+{
+"text": "Was willst du erreichen?",
+"ids": [
+0,
+5282,
+1221,
+271,
+115,
+49552,
+32,
+2
+]
+},
+{
+"text": "Did anything unusual happen so far?",
+"ids": [
+0,
+37307,
+23937,
+225073,
+53383,
+221,
+2060,
+32,
+2
+]
+},
+{
+"text": "Ist bisher etwas Ungewöhnliches passiert?",
+"ids": [
+0,
+23713,
+61710,
+8406,
+112491,
+434,
+115765,
+100300,
+90960,
+32,
+2
+]
+},
+{
+"text": "In what order do you solve a problem?",
+"ids": [
+0,
+360,
+2367,
+12989,
+54,
+398,
+86869,
+10,
+2967,
+32,
+2
+]
+},
+{
+"text": "In welcher Reihenfolge löst du eine Aufgabe?",
+"ids": [
+0,
+360,
+107952,
+88325,
+19,
+75900,
+6,
+84383,
+115,
+909,
+99211,
+32,
+2
+]
+},
+{
+"text": "What other moves did you consider just now?",
+"ids": [
+0,
+4865,
+3789,
+25813,
+7,
+6777,
+398,
+16916,
+1660,
+5036,
+32,
+2
+]
+},
+{
+"text": "Welche anderen Züge hast du gerade in Betracht gezogen?",
+"ids": [
+0,
+76593,
+8298,
+153510,
+429,
+21574,
+115,
+24187,
+23,
+197054,
+6,
+94491,
+32,
+2
+]
+},
+{
+"text": "Where does your goal come from?",
+"ids": [
+0,
+78662,
+14602,
+935,
+69236,
+1380,
+1295,
+32,
+2
+]
+},
+{
+"text": "Woher kommt dein Ziel?",
+"ids": [
+0,
+144278,
+56,
+15539,
+8,
+73,
+24670,
+32,
+2
+]
+},
+{
+"text": "Can you boil the water too?",
+"ids": [
+0,
+4171,
+398,
+337,
+379,
+70,
+7401,
+5792,
+32,
+2
+]
+},
+{
+"text": "Kannst du das Wasser auch abkochen?",
+"ids": [
+0,
+48574,
+271,
+115,
+381,
+23679,
+921,
+1563,
+265,
+4834,
+32,
+2
+]
+},
+{
+"text": "Can you do it in fewer moves?",
+"ids": [
+0,
+4171,
+398,
+54,
+442,
+23,
+10846,
+56,
+25813,
+7,
+32,
+2
+]
+},
+{
+"text": "Schaffst du das auch mit weniger Zügen?",
+"ids": [
+0,
+43703,
+4902,
+271,
+115,
+381,
+921,
+491,
+39103,
+153510,
+1409,
+32,
+2
+]
+},
+{
+"text": "What can you do?",
+"ids": [
+0,
+4865,
+831,
+398,
+54,
+32,
+2
+]
+},
+{
+"text": "Was kannst du alles?",
+"ids": [
+0,
+5282,
+32540,
+115,
+4174,
+32,
+2
+]
+},
+{
+"text": "Can you pour exactly 2 liters?",
+"ids": [
+0,
+4171,
+398,
+578,
+66161,
+116,
+15659,
+7,
+32,
+2
+]
+},
+{
+"text": "Kannst du genau 2 Liter abfüllen?",
+"ids": [
+0,
+48574,
+271,
+115,
+17344,
+116,
+104578,
+1563,
+168803,
+32,
+2
+]
+},
+{
+"text": "Will you get better at this?",
+"ids": [
+0,
+20255,
+398,
+2046,
+11522,
+99,
+903,
+32,
+2
+]
+},
+{
+"text": "Wirst du darin besser werden?",
+"ids": [
+0,
+3336,
+271,
+115,
+734,
+19,
+24623,
+1331,
+32,
+2
+]
+},
+{
+"text": "Is this puzzle hard for you?",
+"ids": [
+0,
+2071,
+903,
+104192,
+7941,
+100,
+398,
+32,
+2
+]
+},
+{
+"text": "Ist dieses Rätsel schwer für dich?",
+"ids": [
+0,
+23713,
+14197,
+57524,
+18,
+1428,
+34982,
+643,
+21754,
+32,
+2
+]
+},
+{
+"text": "Did you check that nothing is on block C before putting B on it?",
+"ids": [
+0,
+37307,
+398,
+12765,
+450,
+33720,
+83,
+98,
+46389,
+313,
+8108,
+118620,
+335,
+98,
+442,
+32,
+2
+]
+},
+{
+"text": "Hast du geprüft, ob auf Block C nichts liegt, bevor du B darauf setzt?",
+"ids": [
+0,
+149240,
+115,
+217539,
+4,
+995,
+644,
+80231,
+313,
+20728,
+20267,
+4,
+68280,
+115,
+335,
+24064,
+75091,
+32,
+2
+]
+},
+{
+"text": "Have you solved every problem correctly so far?",
+"ids": [
+0,
+31901,
+398,
+86869,
+71,
+11907,
+2967,
+26785,
+538,
+221,
+2060,
+32,
+2
+]
+},
+{
+"text": "Hast du bisher alle Aufgaben richtig gelöst?",
+"ids": [
+0,
+149240,
+115,
+61710,
+747,
+91864,
+28027,
+6,
+179557,
+32,
+2
+]
+},
+{
+"text": "How fast are you solving the problems?",
+"ids": [
+0,
+11249,
+4271,
+621,
+398,
+3115,
+6496,
+70,
+44402,
+32,
+2
+]
+},
+{
+"text": "Wie schnell löst du die Aufgaben?",
+"ids": [
+0,
+4887,
+17230,
+6,
+84383,
+115,
+68,
+91864,
+32,
+2
+]
+},
+{
+"text": "Were there any problems?",
+"ids": [
+0,
+1401,
+107,
+2685,
+2499,
+44402,
+32,
+2
+]
+},
+{
+"text": "Gab es Probleme?",
+"ids": [
+0,
+53186,
+198,
+39344,
+32,
+2
+]
+},
+{
+"text": "Have you solved the puzzle yet?",
+"ids": [
+0,
+31901,
+398,
+86869,
+71,
+70,
+104192,
+14373,
+32,
+2
+]
+},
+{
+"text": "Hast du das Rätsel schon gelöst?",
+"ids": [
+0,
+149240,
+115,
+381,
+57524,
+18,
+1428,
+3762,
+6,
+179557,
+32,
+2
+]
+},
+{
+"text": "How sure are you that this move is right?",
+"ids": [
+0,
+11249,
+9077,
+621,
+398,
+450,
+903,
+25813,
+83,
+7108,
+32,
+2
+]
+},
+{
+"text": "Wie sicher bist du, dass dieser Zug richtig ist?",
+"ids": [
+0,
+4887,
+17374,
+39655,
+115,
+4,
+1421,
+6482,
+96309,
+28027,
+443,
+32,
+2
+]
+},
+{
+"text": "Can I leave you on your own?",
+"ids": [
+0,
+4171,
+87,
+31358,
+398,
+98,
+935,
+10002,
+32,
+2
+]
+},
+{
+"text": "Kann ich dich allein arbeiten lassen?",
+"ids": [
+0,
+48574,
+654,
+21754,
+78341,
+50556,
+13195,
+32,
+2
+]
+},
+{
+"text": "Why are you putting B on C?",
+"ids": [
+0,
+44084,
+621,
+398,
+118620,
+335,
+98,
+313,
+32,
+2
+]
+},
+{
+"text": "Warum setzt du B auf C?",
+"ids": [
+0,
+78507,
+75091,
+115,
+335,
+644,
+313,
+32,
+2
+]
+},
+{
+"text": "Why don't you move the last tile back?",
+"ids": [
+0,
+44084,
+2301,
+25,
+18,
+398,
+25813,
+70,
+4568,
+139,
+13,
+4420,
+32,
+2
+]
+},
+{
+"text": "Warum schiebst du das letzte Plättchen nicht zurück?",
+"ids": [
+0,
+78507,
+23439,
+6403,
+271,
+115,
+381,
+43150,
+436,
+141613,
+4834,
+749,
+15987,
+32,
+2
+]
+},
+{
+"text": "Why haven't you started yet?",
+"ids": [
+0,
+44084,
+38246,
+25,
+18,
+398,
+26859,
+14373,
+32,
+2
+]
+},
+{
+"text": "Warum hast du noch nicht angefangen?",
+"ids": [
+0,
+78507,
+21574,
+115,
+1838,
+749,
+231312,
+32,
+2
+]
+},
+{
+"text": "Why do you pick the first digit before the second?",
+"ids": [
+0,
+44084,
+54,
+398,
+39580,
+70,
+5117,
+153939,
+8108,
+70,
+17932,
+32,
+2
+]
+},
+{
+"text": "Warum bestimmst du die erste Ziffer vor der zweiten?",
+"ids": [
+0,
+78507,
+2965,
+464,
+39,
+271,
+115,
+68,
+26431,
+9315,
+18234,
+1248,
+122,
+80699,
+32,
+2
+]
+},
+{
+"text": "Why didn't you pour from the big jug into the small one?",
+"ids": [
+0,
+44084,
+15935,
+25,
+18,
+398,
+578,
+1295,
+70,
+6957,
+103863,
+3934,
+70,
+19336,
+1632,
+32,
+2
+]
+},
+{
+"text": "Warum hast du nicht aus dem großen Krug in den kleinen umgefüllt?",
+"ids": [
+0,
+78507,
+21574,
+115,
+749,
+1312,
+745,
+30909,
+28160,
+177,
+23,
+168,
+37048,
+286,
+429,
+129441,
+1277,
+32,
+2
+]
+},
+{
+"text": "Is the gripper open?",
+"ids": [
+0,
+2071,
+70,
+40158,
+1264,
+9803,
+32,
+2
+]
+},
+{
+"text": "Ist der Greifer offen?",
+"ids": [
+0,
+23713,
+122,
+10255,
+14,
+2875,
+29114,
+32,
+2
+]
+},
+{
+"text": "Which blocks can you move right now?",
+"ids": [
+0,
+130078,
+46389,
+7,
+831,
+398,
+25813,
+7108,
+5036,
+32,
+2
+]
+},
+{
+"text": "Welche Blöcke kannst du gerade bewegen?",
+"ids": [
+0,
+76593,
+335,
+18540,
+20013,
+32540,
+115,
+24187,
+107016,
+32,
+2
+]
+},
+{
+"text": "Is the cat around?",
+"ids": [
+0,
+2071,
+70,
+7515,
+10932,
+32,
+2
+]
+},
+{
+"text": "Ist die Katze in der Nähe?",
+"ids": [
+0,
+23713,
+68,
+7291,
+731,
+23,
+122,
+42231,
+32,
+2
+]
+},
+{
+"text": "Did anyone come by?",
+"ids": [
+0,
+37307,
+35672,
+1380,
+390,
+32,
+2
+]
+},
+{
+"text": "War jemand da?",
+"ids": [
+0,
+5550,
+40127,
+48,
+32,
+2
+]
+},
+{
+"text": "Where should I put the jugs afterwards?",
+"ids": [
+0,
+78662,
+5608,
+87,
+3884,
+70,
+103863,
+7,
+7103,
+19364,
+7,
+32,
+2
+]
+},
+{
+"text": "Wo soll ich die Krüge danach hinstellen?",
+"ids": [
+0,
+13787,
+9519,
+654,
+68,
+341,
+18687,
+429,
+98555,
+5122,
+17929,
+32,
+2
+]
+},
+{
+"text": "How long have you been at it?",
+"ids": [
+0,
+11249,
+4989,
+765,
+398,
+2809,
+99,
+442,
+32,
+2
+]
+},
+{
+"text": "Wie lange bist du schon dran?",
+"ids": [
+0,
+4887,
+9614,
+39655,
+115,
+3762,
+8167,
+19,
+32,
+2
+]
+},
+{
+"text": "When did you first pour water?",
+"ids": [
+0,
+14847,
+6777,
+398,
+5117,
+578,
+7401,
+32,
+2
+]
+},
+{
+"text": "Wann hast du zum ersten Mal Wasser umgefüllt?",
+"ids": [
+0,
+151615,
+21574,
+115,
+2388,
+13911,
+3658,
+23679,
+286,
+429,
+129441,
+1277,
+32,
+2
+]
+},
+{
+"text": "How many problems can you solve in 1,000 cycles?",
+"ids": [
+0,
+11249,
+5941,
+44402,
+831,
+398,
+86869,
+23,
+75534,
+105823,
+7,
+32,
+2
+]
+},
+{
+"text": "Wie viele Aufgaben schaffst du in 1000 Zyklen?",
+"ids": [
+0,
+4887,
+9510,
+91864,
+6,
+178618,
+271,
+115,
+23,
+4382,
+99599,
+78556,
+32,
+2
+]
+},
+{
+"text": "How often have you filled a jug?",
+"ids": [
+0,
+11249,
+27983,
+765,
+398,
+152382,
+10,
+103863,
+32,
+2
+]
+},
+{
+"text": "Wie oft hast du schon einen Krug gefüllt?",
+"ids": [
+0,
+4887,
+21315,
+21574,
+115,
+3762,
+1918,
+28160,
+177,
+700,
+129441,
+1277,
+32,
+2
+]
+},
+{
+"text": "What takes longer, filling or pouring?",
+"ids": [
+0,
+4865,
+51776,
+51713,
+4,
+26292,
+214,
+707,
+578,
+214,
+32,
+2
+]
+},
+{
+"text": "Was dauert länger, Füllen oder Umfüllen?",
+"ids": [
+0,
+5282,
+133968,
+60915,
+4,
+72805,
+8405,
+1367,
+2793,
+168803,
+32,
+2
+]
+},
+{
+"text": "How will you know you've succeeded?",
+"ids": [
+0,
+11249,
+1221,
+398,
+3714,
+398,
+25,
+272,
+214493,
+297,
+32,
+2
+]
+},
+{
+"text": "Woran erkennst du, dass du es geschafft hast?",
+"ids": [
+0,
+145062,
+66,
+45667,
+19,
+271,
+115,
+4,
+1421,
+115,
+198,
+169280,
+21574,
+32,
+2
+]
+},
+{
+"text": "How do you know where each block belongs?",
+"ids": [
+0,
+11249,
+54,
+398,
+3714,
+7440,
+12638,
+46389,
+186,
+10617,
+7,
+32,
+2
+]
+},
+{
+"text": "Woher weißt du, wo jeder Block hingehört?",
+"ids": [
+0,
+144278,
+56,
+23739,
+18,
+115,
+4,
+4323,
+24091,
+80231,
+113633,
+34447,
+18,
+32,
+2
+]
+},
+{
+"text": "How do you know nothing is on block C?",
+"ids": [
+0,
+11249,
+54,
+398,
+3714,
+33720,
+83,
+98,
+46389,
+313,
+32,
+2
+]
+},
+{
+"text": "Woher weißt du, dass auf Block C nichts liegt?",
+"ids": [
+0,
+144278,
+56,
+23739,
+18,
+115,
+4,
+1421,
+644,
+80231,
+313,
+20728,
+20267,
+32,
+2
+]
+},
+{
+"text": "How do you know which steps solve a column?",
+"ids": [
+0,
+11249,
+54,
+398,
+3714,
+3129,
+98441,
+86869,
+10,
+3365,
+316,
+19,
+32,
+2
+]
+},
+{
+"text": "Woher weißt du, welche Schritte eine Spalte lösen?",
+"ids": [
+0,
+144278,
+56,
+23739,
+18,
+115,
+4,
+18644,
+44472,
+13,
+909,
+104465,
+67,
+182709,
+32,
+2
+]
+},
+{
+"text": "How do you know which blocks are involved?",
+"ids": [
+0,
+11249,
+54,
+398,
+3714,
+3129,
+46389,
+7,
+621,
+75412,
+32,
+2
+]
+},
+{
+"text": "Woher weißt du, welche Blöcke dazugehören?",
+"ids": [
+0,
+144278,
+56,
+23739,
+18,
+115,
+4,
+18644,
+335,
+18540,
+20013,
+15242,
+429,
+163111,
+32,
+2
+]
+},
+{
+"text": "How do you know which move matters most?",
+"ids": [
+0,
+11249,
+54,
+398,
+3714,
+3129,
+25813,
+26866,
+7,
+2684,
+32,
+2
+]
+},
+{
+"text": "Woher weißt du, welcher Zug am wichtigsten ist?",
+"ids": [
+0,
+144278,
+56,
+23739,
+18,
+115,
+4,
+107952,
+96309,
+444,
+111329,
+443,
+32,
+2
+]
+},
+{
+"text": "How do you think the blocks are arranged right now?",
+"ids": [
+0,
+11249,
+54,
+398,
+5351,
+70,
+46389,
+7,
+621,
+137356,
+71,
+7108,
+5036,
+32,
+2
+]
+},
+{
+"text": "Wie liegen die Blöcke deiner Meinung nach gerade?",
+"ids": [
+0,
+4887,
+50012,
+68,
+335,
+18540,
+20013,
+121646,
+53660,
+1561,
+24187,
+32,
+2
+]
+},
+{
+"text": "Do you enjoy this?",
+"ids": [
+0,
+984,
+398,
+25225,
+903,
+32,
+2
+]
+},
+{
+"text": "Macht dir das Spaß?",
+"ids": [
+0,
+116991,
+5402,
+381,
+46459,
+32,
+2
+]
+},
+{
+"text": "Do you have other ideas for the next move?",
+"ids": [
+0,
+984,
+398,
+765,
+3789,
+25647,
+100,
+70,
+11737,
+25813,
+32,
+2
+]
+},
+{
+"text": "Hast du noch andere Ideen für den nächsten Zug?",
+"ids": [
+0,
+149240,
+115,
+1838,
+4052,
+76232,
+643,
+168,
+34088,
+96309,
+32,
+2
+]
+},
+{
+"text": "Do you like puzzles?",
+"ids": [
+0,
+984,
+398,
+1884,
+104192,
+7,
+32,
+2
+]
+},
+{
+"text": "Magst du Rätsel?",
+"ids": [
+0,
+5695,
+271,
+115,
+57524,
+18,
+1428,
+32,
+2
+]
+},
+{
+"text": "Have you learned anything so far?",
+"ids": [
+0,
+31901,
+398,
+97384,
+23937,
+221,
+2060,
+32,
+2
+]
+},
+{
+"text": "Hast du bisher etwas gelernt?",
+"ids": [
+0,
+149240,
+115,
+61710,
+8406,
+186769,
+32,
+2
+]
+},
+{
+"text": "Which move do you prefer right now?",
+"ids": [
+0,
+130078,
+25813,
+54,
+398,
+12601,
+7108,
+5036,
+32,
+2
+]
+},
+{
+"text": "Welchen Zug bevorzugst du gerade?",
+"ids": [
+0,
+76593,
+19,
+96309,
+68280,
+31621,
+271,
+115,
+24187,
+32,
+2
+]
+},
+{
+"text": "What are you thinking about right now?",
+"ids": [
+0,
+4865,
+621,
+398,
+47644,
+1672,
+7108,
+5036,
+32,
+2
+]
+},
+{
+"text": "Woran denkst du gerade?",
+"ids": [
+0,
+145062,
+66,
+168,
+57868,
+115,
+24187,
+32,
+2
+]
+},
+{
+"text": "Would you rather do something else?",
+"ids": [
+0,
+154559,
+398,
+43257,
+54,
+9844,
+37076,
+32,
+2
+]
+},
+{
+"text": "Würdest du lieber etwas anderes machen?",
+"ids": [
+0,
+203544,
+271,
+115,
+102049,
+8406,
+101971,
+8960,
+32,
+2
+]
+},
+{
+"text": "Do you get along with the other robots?",
+"ids": [
+0,
+984,
+398,
+2046,
+33233,
+678,
+70,
+3789,
+11329,
+7,
+32,
+2
+]
+},
+{
+"text": "Verstehst du dich mit den anderen Robotern?",
+"ids": [
+0,
+35454,
+32198,
+271,
+115,
+21754,
+491,
+168,
+8298,
+66349,
+9022,
+32,
+2
+]
+},
+{
+"text": "How was your day?",
+"ids": [
+0,
+11249,
+509,
+935,
+5155,
+32,
+2
+]
+},
+{
+"text": "Wie war dein Tag?",
+"ids": [
+0,
+4887,
+1631,
+8,
+73,
+4837,
+32,
+2
+]
+},
+{
+"text": "What if the 3-liter jug were full right now?",
+"ids": [
+0,
+4865,
+2174,
+70,
+5691,
+39798,
+103863,
+3542,
+4393,
+7108,
+5036,
+32,
+2
+]
+},
+{
+"text": "Was wäre, wenn der 3-Liter-Krug jetzt voll wäre?",
+"ids": [
+0,
+5282,
+17511,
+4,
+2964,
+122,
+5691,
+9506,
+720,
+9,
+605,
+20078,
+9939,
+59848,
+17511,
+32,
+2
+]
+},
+{
+"text": "How do you make sure your answers are right?",
+"ids": [
+0,
+11249,
+54,
+398,
+3249,
+9077,
+935,
+35166,
+7,
+621,
+7108,
+32,
+2
+]
+},
+{
+"text": "Wie stellst du sicher, dass deine Ergebnisse stimmen?",
+"ids": [
+0,
+4887,
+6,
+37219,
+271,
+115,
+17374,
+4,
+1421,
+52024,
+88449,
+6,
+94501,
+32,
+2
+]
+},
+{
+"text": "Do you ever go round in circles?",
+"ids": [
+0,
+984,
+398,
+17669,
+738,
+68807,
+23,
+130370,
+32,
+2
+]
+},
+{
+"text": "Drehst du dich manchmal im Kreis?",
+"ids": [
+0,
+189843,
+271,
+115,
+21754,
+106947,
+566,
+92560,
+32,
+2
+]
+},
+{
+"text": "How did you decide which tile goes where?",
+"ids": [
+0,
+11249,
+6777,
+398,
+28288,
+3129,
+139,
+13,
+60899,
+7440,
+32,
+2
+]
+},
+{
+"text": "Wie hast du entschieden, welches Plättchen wohin gehört?",
+"ids": [
+0,
+4887,
+21574,
+115,
+121796,
+4,
+75660,
+436,
+141613,
+4834,
+60429,
+73,
+38506,
+32,
+2
+]
+},
+{
+"text": "How did you decide which block to move?",
+"ids": [
+0,
+11249,
+6777,
+398,
+28288,
+3129,
+46389,
+47,
+25813,
+32,
+2
+]
+},
+{
+"text": "Wie hast du entschieden, welchen Block du bewegst?",
+"ids": [
+0,
+4887,
+21574,
+115,
+121796,
+4,
+154911,
+80231,
+115,
+186,
+12900,
+271,
+32,
+2
+]
+},
+{
+"text": "How do you decide what to do next?",
+"ids": [
+0,
+11249,
+54,
+398,
+28288,
+2367,
+47,
+54,
+11737,
+32,
+2
+]
+},
+{
+"text": "Wie entscheidest du, was du als Nächstes tust?",
+"ids": [
+0,
+4887,
+22,
+18,
+27426,
+525,
+115,
+4,
+509,
+115,
+737,
+233595,
+7,
+6,
+40892,
+32,
+2
+]
+},
+{
+"text": "How do you decide that you're done?",
+"ids": [
+0,
+11249,
+54,
+398,
+28288,
+450,
+398,
+25,
+107,
+16940,
+32,
+2
+]
+},
+{
+"text": "Wie entscheidest du, dass du fertig bist?",
+"ids": [
+0,
+4887,
+22,
+18,
+27426,
+525,
+115,
+4,
+1421,
+115,
+89841,
+39655,
+32,
+2
+]
+},
+{
+"text": "How did you decide the order of the gripper moves?",
+"ids": [
+0,
+11249,
+6777,
+398,
+28288,
+70,
+12989,
+111,
+70,
+40158,
+1264,
+25813,
+7,
+32,
+2
+]
+},
+{
+"text": "Wie hast du die Reihenfolge der Greiferbewegungen festgelegt?",
+"ids": [
+0,
+4887,
+21574,
+115,
+68,
+88325,
+19,
+75900,
+122,
+10255,
+14,
+2875,
+227637,
+33,
+198333,
+32,
+2
+]
+},
+{
+"text": "How did you decide on this move?",
+"ids": [
+0,
+11249,
+6777,
+398,
+28288,
+98,
+903,
+25813,
+32,
+2
+]
+},
+{
+"text": "Wie hast du dich für diesen Zug entschieden?",
+"ids": [
+0,
+4887,
+21574,
+115,
+21754,
+643,
+17588,
+96309,
+121796,
+32,
+2
+]
+},
+{
+"text": "How did you decide which block is already in place?",
+"ids": [
+0,
+11249,
+6777,
+398,
+28288,
+3129,
+46389,
+83,
+21771,
+23,
+3687,
+32,
+2
+]
+},
+{
+"text": "Wie hast du entschieden, welcher Block schon richtig liegt?",
+"ids": [
+0,
+4887,
+21574,
+115,
+121796,
+4,
+107952,
+80231,
+3762,
+28027,
+20267,
+32,
+2
+]
+},
+{
+"text": "How do you decide who does what?",
+"ids": [
+0,
+11249,
+54,
+398,
+28288,
+2750,
+14602,
+2367,
+32,
+2
+]
+},
+{
+"text": "Wie entscheidest du, wer was macht?",
+"ids": [
+0,
+4887,
+22,
+18,
+27426,
+525,
+115,
+4,
+18014,
+509,
+15148,
+32,
+2
+]
+},
+{
+"text": "What still needs to be done?",
+"ids": [
+0,
+4865,
+7464,
+27117,
+47,
+186,
+16940,
+32,
+2
+]
+},
+{
+"text": "Was muss noch erledigt werden?",
+"ids": [
+0,
+5282,
+6869,
+1838,
+72,
+68060,
+18,
+1331,
+32,
+2
+]
+},
+{
+"text": "What will you do next?",
+"ids": [
+0,
+4865,
+1221,
+398,
+54,
+11737,
+32,
+2
+]
+},
+{
+"text": "Was machst du als Nächstes?",
+"ids": [
+0,
+5282,
+38388,
+271,
+115,
+737,
+233595,
+7,
+32,
+2
+]
+},
+{
+"text": "Do you need my help?",
+"ids": [
+0,
+984,
+398,
+3871,
+759,
+4358,
+32,
+2
+]
+},
+{
+"text": "Brauchst du meine Hilfe?",
+"ids": [
+0,
+6163,
+12665,
+271,
+115,
+12381,
+41316,
+32,
+2
+]
+},
+{
+"text": "What do you need to pour water?",
+"ids": [
+0,
+4865,
+54,
+398,
+3871,
+47,
+578,
+7401,
+32,
+2
+]
+},
+{
+"text": "Was brauchst du, um Wasser umzufüllen?",
+"ids": [
+0,
+5282,
+242423,
+115,
+4,
+286,
+23679,
+286,
+1667,
+168803,
+32,
+2
+]
+},
+{
+"text": "How could you get better?",
+"ids": [
+0,
+11249,
+5809,
+398,
+2046,
+11522,
+32,
+2
+]
+},
+{
+"text": "Wie könntest du besser werden?",
+"ids": [
+0,
+4887,
+25482,
+271,
+115,
+24623,
+1331,
+32,
+2
+]
+},
+{
+"text": "How do you work?",
+"ids": [
+0,
+11249,
+54,
+398,
+4488,
+32,
+2
+]
+},
+{
+"text": "Wie funktionierst du?",
+"ids": [
+0,
+4887,
+40210,
+33843,
+18,
+115,
+32,
+2
+]
+},
+{
+"text": "Who controls you?",
+"ids": [
+0,
+40469,
+6226,
+7,
+398,
+32,
+2
+]
+},
+{
+"text": "Wer steuert dich?",
+"ids": [
+0,
+13485,
+6,
+56357,
+18,
+21754,
+32,
+2
+]
+},
+{
+"text": "Do you need charging?",
+"ids": [
+0,
+984,
+398,
+3871,
+21441,
+9966,
+32,
+2
+]
+},
+{
+"text": "Musst du aufgeladen werden?",
+"ids": [
+0,
+173560,
+18,
+115,
+644,
+165256,
+1331,
+32,
+2
+]
+},
+{
+"text": "What kind of system are you?",
+"ids": [
+0,
+4865,
+8562,
+111,
+5426,
+621,
+398,
+32,
+2
+]
+},
+{
+"text": "Was für ein System bist du?",
+"ids": [
+0,
+5282,
+643,
+599,
+12353,
+39655,
+115,
+32,
+2
+]
+},
+{
+"text": "How much do you cost?",
+"ids": [
+0,
+11249,
+5045,
+54,
+398,
+11034,
+32,
+2
+]
+},
+{
+"text": "Wie viel kostest du?",
+"ids": [
+0,
+4887,
+6179,
+13163,
+525,
+115,
+32,
+2
+]
+},
+{
+"text": "",
+"ids": [
+0,
+2
+]
+},
+{
+"text": "arithmetic problem one column digit1 next generate",
+"ids": [
+0,
+187,
+8962,
+282,
+9523,
+2967,
+1632,
+3365,
+316,
+19,
+153939,
+418,
+11737,
+139392,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4510",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+2678,
+963,
+2
+]
+},
+{
+"text": "halt",
+"ids": [
+0,
+58810,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2982",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1702,
+12012,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 269",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1381,
+1126,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3333",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+66000,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 412",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+1530,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3582",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+2273,
+12012,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4526",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+2678,
+4046,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4875",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4572,
+6873,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2983",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1702,
+17168,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1697",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+611,
+14773,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2732",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1438,
+6460,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 5021",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+836,
+3117,
+2
+]
+},
+{
+"text": "digits digit plus ten",
+"ids": [
+0,
+153939,
+7,
+153939,
+1001,
+1492,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4988",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+193021,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2663",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1381,
+15748,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1048",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+209,
+9285,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1772",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+729,
+12825,
+2
+]
+},
+{
+"text": "chunk process column apply carry t79 1",
+"ids": [
+0,
+7839,
+92,
+9433,
+3365,
+316,
+19,
+59911,
+85358,
+808,
+22377,
+106,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1130",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+534,
+1197,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1868",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+166304,
+2
+]
+},
+{
+"text": "arithmetic problem current column carry borrow next",
+"ids": [
+0,
+187,
+8962,
+282,
+9523,
+2967,
+43581,
+3365,
+316,
+19,
+85358,
+3017,
+15555,
+11737,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1009",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+805,
+1126,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3555",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+87357,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3278",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+121489,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1751",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+729,
+11703,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2229",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1039,
+4235,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2782",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1438,
+12012,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2913",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1702,
+2681,
+2
+]
+},
+{
+"text": "jug",
+"ids": [
+0,
+103863,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1454",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+616,
+12338,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4503",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+23547,
+363,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2216",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1039,
+2485,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2861",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1372,
+11540,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3288",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+103064,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4858",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+174923,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2404",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+744,
+7709,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4969",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+201985,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3358",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+144827,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4081",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1112,
+13556,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3394",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+161787,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4561",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+2678,
+11540,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 117",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+53373,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1430",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+616,
+1197,
+2
+]
+},
+{
+"text": "why wasnt the cup you put in the dishwasher in vertical way?",
+"ids": [
+0,
+15400,
+509,
+660,
+70,
+45364,
+398,
+3884,
+23,
+70,
+45,
+33265,
+42687,
+23,
+79259,
+3917,
+32,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4254",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4828,
+12338,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4735",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+183908,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3029",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+496,
+4235,
+2
+]
+},
+{
+"text": "evaluate operator elaborate evaluation from subgoal duplicate desired",
+"ids": [
+0,
+151575,
+13,
+39933,
+121151,
+13,
+219836,
+1295,
+1614,
+519,
+289,
+171763,
+67,
+104851,
+71,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 882",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+14073,
+304,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1417",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+616,
+2489,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4327",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6260,
+3768,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3316",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+3912,
+2485,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1362",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+702,
+10837,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 67",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+12661,
+2
+]
+},
+{
+"text": "arithmetic problem current column new digit1 name",
+"ids": [
+0,
+187,
+8962,
+282,
+9523,
+2967,
+43581,
+3365,
+316,
+19,
+3525,
+153939,
+418,
+9351,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3028",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+496,
+3882,
+2
+]
+},
+{
+"text": "’curly‘ “quotes”",
+"ids": [
+0,
+6,
+26,
+16820,
+538,
+371,
+52,
+68726,
+7,
+63,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3108",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+69139,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3522",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+2273,
+4015,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1438",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+616,
+10991,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 157",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+78600,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2612",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1381,
+1530,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3204",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+147758,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1047",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+209,
+13330,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2987",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+116,
+185752,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3955",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+187413,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3444",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+88471,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2393",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1105,
+11591,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2837",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1372,
+10945,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3744",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+195953,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4714",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+7657,
+2592,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3438",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+149988,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4033",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1112,
+9185,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2425",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+744,
+2588,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1973",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+29733,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4986",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+204225,
+2
+]
+},
+{
+"text": "Ärger über Größe",
+"ids": [
+0,
+19428,
+1505,
+1659,
+66461,
+2
+]
+},
+{
+"text": "Why can't you reach the games?",
+"ids": [
+0,
+44084,
+831,
+25,
+18,
+398,
+58359,
+70,
+27528,
+32,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4226",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4828,
+4046,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 503",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+836,
+363,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 890",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+136442,
+2
+]
+},
+{
+"text": "evaluate operator elaborate state change one level attribute to duplicate",
+"ids": [
+0,
+151575,
+13,
+39933,
+121151,
+13,
+11341,
+15549,
+1632,
+17366,
+150380,
+13,
+47,
+171763,
+67,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2314",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1105,
+2592,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2300",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+116,
+7739,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4417",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+5896,
+2489,
+2
+]
+},
+{
+"text": "selection elaborate state all objects evaluated",
+"ids": [
+0,
+132216,
+121151,
+13,
+11341,
+756,
+36746,
+7,
+151575,
+297,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 809",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+382,
+6463,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3457",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4442,
+12243,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2924",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1702,
+2357,
+2
+]
+},
+{
+"text": "DOES IT ONLY RESPOND TO SPECIFIC PEOPLE OR ANYONE CAN INSTRUCT IT ",
+"ids": [
+0,
+6197,
+6706,
+5959,
+29197,
+19917,
+61661,
+79347,
+397,
+9926,
+12047,
+160671,
+122112,
+17051,
+670,
+103084,
+33172,
+6,
+93333,
+31261,
+64111,
+5881,
+94539,
+49503,
+618,
+5959,
+6,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4380",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+84701,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2079",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+387,
+22377,
+2
+]
+},
+{
+"text": "store yes",
+"ids": [
+0,
+4343,
+72272,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4315",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6260,
+1837,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3934",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+5606,
+10289,
+2
+]
+},
+{
+"text": "success binding cell",
+"ids": [
+0,
+36272,
+6,
+128239,
+38750,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 535",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+190,
+5843,
+2
+]
+},
+{
+"text": "reward link reward",
+"ids": [
+0,
+152750,
+3126,
+152750,
+2
+]
+},
+{
+"text": "apply open gripper pass top state",
+"ids": [
+0,
+59911,
+9803,
+40158,
+1264,
+27875,
+2663,
+11341,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3489",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+158287,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2754",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1438,
+12338,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3973",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+201208,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 330",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+67910,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1832",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+543,
+6460,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3574",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+178021,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2221",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1039,
+3117,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2470",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+744,
+5757,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 15",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+423,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3436",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+168865,
+2
+]
+},
+{
+"text": "How did the plate break?",
+"ids": [
+0,
+11249,
+6777,
+70,
+37385,
+36356,
+32,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4130",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6478,
+1197,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3814",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4520,
+2592,
+2
+]
+},
+{
+"text": "P10 apply move block internal",
+"ids": [
+0,
+436,
+963,
+59911,
+25813,
+46389,
+70796,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4889",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+181475,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2775",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1438,
+6873,
+2
+]
+},
+{
+"text": "arithmetic problem current column result next",
+"ids": [
+0,
+187,
+8962,
+282,
+9523,
+2967,
+43581,
+3365,
+316,
+19,
+16750,
+11737,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 276",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1438,
+910,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3363",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+127968,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 795",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+167255,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2306",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1105,
+9016,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3861",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4520,
+11540,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 164",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+84900,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3476",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+162518,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2760",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1438,
+4598,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2066",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+387,
+14604,
+2
+]
+},
+{
+"text": "compute result propose add ten",
+"ids": [
+0,
+9969,
+6743,
+16750,
+26171,
+15190,
+1492,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2916",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1702,
+2485,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2346",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1105,
+9271,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3382",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+3912,
+12012,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3111",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1936,
+1662,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3985",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+183642,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2986",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1702,
+15276,
+2
+]
+},
+{
+"text": "arithmetic problem",
+"ids": [
+0,
+187,
+8962,
+282,
+9523,
+2967,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4921",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+7218,
+3117,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4786",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+172228,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4183",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6478,
+17168,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1377",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+702,
+14546,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2454",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+744,
+12338,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2950",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1702,
+2525,
+2
+]
+},
+{
+"text": "What made you decide to flip the pieces of chicken",
+"ids": [
+0,
+4865,
+7228,
+398,
+28288,
+47,
+147505,
+70,
+126371,
+111,
+143896,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 89",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+17853,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3287",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+2789,
+19308,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 881",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+382,
+13556,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2424",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+744,
+2357,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3023",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+496,
+3742,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4568",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+2678,
+16028,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 546",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+155670,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3935",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+5606,
+5843,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 5012",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+836,
+1530,
+2
+]
+},
+{
+"text": "carry: 1 while a carry is pending, or 'unknown' before propagation",
+"ids": [
+0,
+85358,
+12,
+106,
+12960,
+10,
+85358,
+83,
+6,
+96819,
+4,
+707,
+242,
+309,
+69723,
+19,
+25,
+8108,
+103807,
+2320,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 456",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+121317,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1083",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+209,
+17168,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1650",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+611,
+2525,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2019",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+3640,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3435",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+123141,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3366",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+110144,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3658",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+27728,
+1019,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3625",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4039,
+2588,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3072",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+496,
+12825,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3941",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+5606,
+8894,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2133",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+952,
+9185,
+2
+]
+},
+{
+"text": "blocks world elaborate problem space",
+"ids": [
+0,
+46389,
+7,
+8999,
+121151,
+13,
+2967,
+32628,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2569",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+714,
+14212,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3055",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+496,
+11663,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3825",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4520,
+2588,
+2
+]
+},
+{
+"text": "arithmetic problem one column new digit1 name",
+"ids": [
+0,
+187,
+8962,
+282,
+9523,
+2967,
+1632,
+3365,
+316,
+19,
+3525,
+153939,
+418,
+9351,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3024",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+496,
+2357,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4316",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6260,
+2485,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1520",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+423,
+1549,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 109",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+41184,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3247",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+142430,
+2
+]
+},
+{
+"text": "apply move gripper up external",
+"ids": [
+0,
+59911,
+25813,
+40158,
+1264,
+1257,
+173591,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 295",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+116,
+8821,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 451",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+154602,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 405",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1112,
+758,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3425",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4442,
+2588,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 861",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+382,
+11540,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3323",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+3912,
+3742,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 5003",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+2101,
+363,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3365",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+34131,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2777",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+116,
+102294,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 357",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+115021,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3203",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+40566,
+363,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3210",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+2789,
+963,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 151",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+90483,
+2
+]
+},
+{
+"text": "command down",
+"ids": [
+0,
+75101,
+7565,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3706",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4669,
+9016,
+2
+]
+},
+{
+"text": "process column apply carry",
+"ids": [
+0,
+9433,
+3365,
+316,
+19,
+59911,
+85358,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3610",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4039,
+963,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1983",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+26819,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1532",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+423,
+6460,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2620",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1381,
+1549,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 998",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+158931,
+2
+]
+},
+{
+"text": "name initialize water jug look ahead",
+"ids": [
+0,
+9351,
+61475,
+20650,
+7401,
+103863,
+6713,
+99255,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3415",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4442,
+1837,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 625",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+305,
+2588,
+2
+]
+},
+{
+"text": "water jug propose initialize water jug look ahead",
+"ids": [
+0,
+7401,
+103863,
+26171,
+61475,
+20650,
+7401,
+103863,
+6713,
+99255,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4647",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+195807,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2604",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1381,
+7709,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 5082",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+836,
+12012,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3407",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4442,
+8368,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4566",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+2678,
+14604,
+2
+]
+},
+{
+"text": "last operator empty",
+"ids": [
+0,
+4568,
+39933,
+201505,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1807",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+543,
+8368,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2875",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1372,
+6873,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3452",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+170265,
+2
+]
+},
+{
+"text": "arithmetic problem one column digit1 plus ten",
+"ids": [
+0,
+187,
+8962,
+282,
+9523,
+2967,
+1632,
+3365,
+316,
+19,
+153939,
+418,
+1001,
+1492,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2350",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1105,
+2525,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4020",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1112,
+1549,
+2
+]
+},
+{
+"text": "output no",
+"ids": [
+0,
+140992,
+110,
+2
+]
+},
+{
+"text": "top state",
+"ids": [
+0,
+2663,
+11341,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1329",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+702,
+4235,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3563",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+2273,
+15748,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3296",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+133572,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 5090",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+836,
+5039,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 11",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+534,
+2
+]
+},
+{
+"text": "name generate facts",
+"ids": [
+0,
+9351,
+139392,
+15824,
+7,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1062",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+209,
+10837,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 5014",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+836,
+2592,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1452",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+616,
+12744,
+2
+]
+},
+{
+"text": "ontop top block",
+"ids": [
+0,
+98,
+13784,
+2663,
+46389,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 102",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+30669,
+2
+]
+},
+{
+"text": "arithmetic facts carry",
+"ids": [
+0,
+187,
+8962,
+282,
+9523,
+15824,
+7,
+85358,
+2
+]
+},
+{
+"text": "one fact",
+"ids": [
+0,
+1632,
+15824,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4931",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+7218,
+5016,
+2
+]
+},
+{
+"text": "success jug contents",
+"ids": [
+0,
+36272,
+103863,
+10941,
+7,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4404",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+5896,
+7709,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 620",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+305,
+1549,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 502",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+836,
+304,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 85",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+9365,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 383",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+162982,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1964",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+38425,
+2
+]
+},
+{
+"text": "one name",
+"ids": [
+0,
+1632,
+9351,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3842",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+181045,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2082",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+387,
+12012,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1919",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+45913,
+2
+]
+},
+{
+"text": "arithmetic problem current column digit2 plus ten",
+"ids": [
+0,
+187,
+8962,
+282,
+9523,
+2967,
+43581,
+3365,
+316,
+19,
+153939,
+304,
+1001,
+1492,
+2
+]
+},
+{
+"text": "moveable name",
+"ids": [
+0,
+25813,
+2886,
+9351,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 322",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+4015,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4753",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+7657,
+14226,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4509",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+2678,
+6463,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3927",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+5606,
+3768,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1400",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+59404,
+2
+]
+},
+{
+"text": "arithmetic elaborate state compare results not equal",
+"ids": [
+0,
+187,
+8962,
+282,
+9523,
+121151,
+13,
+11341,
+69101,
+50339,
+959,
+105950,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 125",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+15732,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1749",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+729,
+12977,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 760",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+110216,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1783",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+729,
+17168,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4176",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+160037,
+2
+]
+},
+{
+"text": "smem command store subtraction facts",
+"ids": [
+0,
+3297,
+39,
+75101,
+4343,
+1614,
+117474,
+15824,
+7,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3773",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4669,
+13574,
+2
+]
+},
+{
+"text": "arithmetic problem current column digit2 next generate",
+"ids": [
+0,
+187,
+8962,
+282,
+9523,
+2967,
+43581,
+3365,
+316,
+19,
+153939,
+304,
+11737,
+139392,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1647",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+611,
+13330,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4283",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4828,
+17168,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3569",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+176873,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 854",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+156204,
+2
+]
+},
+{
+"text": "arithmetic facts operation",
+"ids": [
+0,
+187,
+8962,
+282,
+9523,
+15824,
+7,
+41018,
+2
+]
+},
+{
+"text": "put down select open gripper",
+"ids": [
+0,
+3884,
+7565,
+36849,
+9803,
+40158,
+1264,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3734",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+189982,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3747",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+139091,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4383",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+162982,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3615",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4039,
+1837,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2126",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+952,
+4046,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 878",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+200439,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3712",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4669,
+1530,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 672",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+198493,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 5017",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+836,
+2489,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1903",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+106355,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 972",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+14819,
+304,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2847",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1372,
+13330,
+2
+]
+},
+{
+"text": "smem result retrieved next carry",
+"ids": [
+0,
+3297,
+39,
+16750,
+456,
+97351,
+4126,
+11737,
+85358,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2049",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+387,
+12977,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4137",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+128780,
+2
+]
+},
+{
+"text": "Why did you put the sponge in the sink?",
+"ids": [
+0,
+44084,
+6777,
+398,
+3884,
+70,
+5732,
+23023,
+23,
+70,
+880,
+92,
+32,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3863",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+197188,
+2
+]
+},
+{
+"text": "operator jug",
+"ids": [
+0,
+39933,
+103863,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 958",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+483,
+10057,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4982",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+7218,
+12012,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1741",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+729,
+8894,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4794",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+197697,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 301",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+134625,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1114",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+534,
+2592,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1344",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+702,
+12465,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3932",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+5606,
+6460,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3039",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+496,
+9323,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4087",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1112,
+19308,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3178",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+139305,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4371",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+118552,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 680",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+91092,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4837",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+180882,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4582",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+2678,
+12012,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4125",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+63652,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 523",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+190,
+3742,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4798",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+168405,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4290",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+124916,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3515",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+2273,
+1837,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3988",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+193021,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 720",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+32285,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1031",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+209,
+5016,
+2
+]
+},
+{
+"text": "process column propose compute subtraction result",
+"ids": [
+0,
+9433,
+3365,
+316,
+19,
+26171,
+9969,
+6743,
+1614,
+117474,
+16750,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 694",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+305,
+14889,
+2
+]
+},
+{
+"text": "arithmetic problem one column result name",
+"ids": [
+0,
+187,
+8962,
+282,
+9523,
+2967,
+1632,
+3365,
+316,
+19,
+16750,
+9351,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4285",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+101800,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3942",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+5606,
+13023,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3408",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+144836,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3623",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4039,
+3742,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1345",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+702,
+4633,
+2
+]
+},
+{
+"text": "How many waffles it is able to make and the time frame it will be ready in?",
+"ids": [
+0,
+11249,
+5941,
+259,
+4902,
+1577,
+442,
+83,
+19048,
+47,
+3249,
+136,
+70,
+1733,
+123789,
+442,
+1221,
+186,
+43542,
+23,
+32,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4415",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+5896,
+1837,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 664",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+202824,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2362",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1105,
+10837,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1227",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+427,
+3768,
+2
+]
+},
+{
+"text": "arithmetic subtraction facts operation",
+"ids": [
+0,
+187,
+8962,
+282,
+9523,
+1614,
+117474,
+15824,
+7,
+41018,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 458",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+10057,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4213",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4828,
+2681,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4904",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+7218,
+7709,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1718",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+729,
+1819,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3764",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+178058,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3281",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+2789,
+13556,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1136",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+534,
+8659,
+2
+]
+},
+{
+"text": "parameters",
+"ids": [
+0,
+171859,
+7,
+2
+]
+},
+{
+"text": "evaluate operator elaborate state add duplicates for all attributes",
+"ids": [
+0,
+151575,
+13,
+39933,
+121151,
+13,
+11341,
+15190,
+171763,
+1636,
+100,
+756,
+150380,
+90,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2298",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+116,
+122381,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4932",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+7218,
+6460,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1642",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+611,
+13023,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2597",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+714,
+14773,
+2
+]
+},
+{
+"text": "water jug evaluate state failure duplicate",
+"ids": [
+0,
+7401,
+103863,
+151575,
+13,
+11341,
+137578,
+171763,
+67,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2931",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1702,
+5016,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4361",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+135765,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 5044",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+836,
+12465,
+2
+]
+},
+{
+"text": "problem space",
+"ids": [
+0,
+2967,
+32628,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 5010",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+836,
+963,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1717",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+729,
+2489,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 434",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+152697,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 436",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+168865,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4629",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+7621,
+4235,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3514",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+2273,
+2592,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 246",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+744,
+910,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1863",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+141745,
+2
+]
+},
+{
+"text": "generate problem propose generate digit2",
+"ids": [
+0,
+139392,
+2967,
+26171,
+139392,
+153939,
+304,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4658",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+192066,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2927",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1702,
+3768,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2149",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+952,
+12977,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4018",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1112,
+1819,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3263",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+2789,
+15748,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2720",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1438,
+1549,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3691",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4039,
+12183,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 278",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+121489,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3564",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+176830,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2058",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+387,
+10057,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 788",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+146406,
+2
+]
+},
+{
+"text": "name move tile",
+"ids": [
+0,
+9351,
+25813,
+139,
+13,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2479",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+744,
+22377,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4036",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1112,
+8659,
+2
+]
+},
+{
+"text": "Do you have a list for the grocery store of items we need?",
+"ids": [
+0,
+984,
+398,
+765,
+10,
+5303,
+100,
+70,
+11969,
+3443,
+53,
+4343,
+111,
+55769,
+642,
+3871,
+32,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4199",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6478,
+5046,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1808",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+543,
+8318,
+2
+]
+},
+{
+"text": "operator moving block name",
+"ids": [
+0,
+39933,
+98567,
+46389,
+9351,
+2
+]
+},
+{
+"text": "success ontop bottom block name",
+"ids": [
+0,
+36272,
+98,
+13784,
+103136,
+46389,
+9351,
+2
+]
+},
+{
+"text": "apply down gripper pass top state",
+"ids": [
+0,
+59911,
+7565,
+40158,
+1264,
+27875,
+2663,
+11341,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 73",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+14929,
+2
+]
+},
+{
+"text": "Why did you choose to cook the shrimp and eggs in this order? ",
+"ids": [
+0,
+44084,
+6777,
+398,
+55076,
+47,
+110309,
+70,
+90978,
+64357,
+136,
+56125,
+7,
+23,
+903,
+12989,
+32,
+6,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4412",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+5896,
+1530,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2699",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1381,
+5046,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3434",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+152697,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2244",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1039,
+12465,
+2
+]
+},
+{
+"text": "elaborate state top state",
+"ids": [
+0,
+121151,
+13,
+11341,
+2663,
+11341,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2219",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1039,
+2947,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1495",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+616,
+8821,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3559",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+160443,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1264",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+427,
+13307,
+2
+]
+},
+{
+"text": "evaluate operator elaborate add attribute to duplicate nln",
+"ids": [
+0,
+151575,
+13,
+39933,
+121151,
+13,
+15190,
+150380,
+13,
+47,
+171763,
+67,
+6,
+13169,
+19,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3787",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+128341,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2980",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1702,
+4836,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1705",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+208553,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 5030",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+836,
+1197,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 839",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+382,
+9323,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4323",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6260,
+3742,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 120",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+5390,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2926",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1702,
+4046,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4861",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4572,
+11540,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3541",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+2273,
+8894,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2394",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1105,
+14889,
+2
+]
+},
+{
+"text": "eight monitor state",
+"ids": [
+0,
+136659,
+12983,
+11341,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1828",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+543,
+3882,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 5054",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+836,
+12338,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3820",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4520,
+1549,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4596",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+2678,
+11648,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2405",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+744,
+8194,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2595",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+714,
+8821,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3878",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+200439,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2054",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+387,
+12338,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3571",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+178837,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2849",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1372,
+12977,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1963",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+36102,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4012",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1112,
+1530,
+2
+]
+},
+{
+"text": "arithmetic problem current column digit1 next carry",
+"ids": [
+0,
+187,
+8962,
+282,
+9523,
+2967,
+43581,
+3365,
+316,
+19,
+153939,
+418,
+11737,
+85358,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1425",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+616,
+2588,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3947",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+5606,
+13330,
+2
+]
+},
+{
+"text": "operator into empty",
+"ids": [
+0,
+39933,
+3934,
+201505,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1885",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+143359,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1399",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+702,
+5046,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4423",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+5896,
+3742,
+2
+]
+},
+{
+"text": "name generate problem",
+"ids": [
+0,
+9351,
+139392,
+2967,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2089",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+387,
+18949,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 897",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+382,
+14773,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3071",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+496,
+15770,
+2
+]
+},
+{
+"text": "add via counting apply detect completion no carry",
+"ids": [
+0,
+15190,
+1829,
+54529,
+214,
+59911,
+96391,
+21721,
+1830,
+110,
+85358,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 755",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+159353,
+2
+]
+},
+{
+"text": "process column apply compute addition result",
+"ids": [
+0,
+9433,
+3365,
+316,
+19,
+59911,
+9969,
+6743,
+66044,
+16750,
+2
+]
+},
+{
+"text": "operator empty jug contents",
+"ids": [
+0,
+39933,
+201505,
+103863,
+10941,
+7,
+2
+]
+},
+{
+"text": "retrieve no",
+"ids": [
+0,
+456,
+3996,
+3134,
+110,
+2
+]
+},
+{
+"text": "https://example.org/a?b=c",
+"ids": [
+0,
+3975,
+696,
+3355,
+11,
+33209,
+5,
+1478,
+64,
+11,
+32,
+275,
+1369,
+238,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2489",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+744,
+18949,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 474",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+172725,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1936",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+44500,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4337",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+129176,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3724",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4669,
+2357,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3387",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+113252,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3862",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4520,
+10837,
+2
+]
+},
+{
+"text": "apply move gripper down external",
+"ids": [
+0,
+59911,
+25813,
+40158,
+1264,
+7565,
+173591,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2863",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1372,
+15748,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1205",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+427,
+8194,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 797",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+361,
+14773,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2759",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1438,
+12975,
+2
+]
+},
+{
+"text": "Why the robot did not leave the machine door open to allow it to air out preventing mold.",
+"ids": [
+0,
+44084,
+70,
+11329,
+6777,
+959,
+31358,
+70,
+36279,
+1911,
+9803,
+47,
+63769,
+442,
+47,
+1831,
+1810,
+56282,
+214,
+105751,
+5,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2717",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1438,
+2489,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1688",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+611,
+12772,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1897",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+117430,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4426",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+5896,
+4046,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4701",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+141869,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3181",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1936,
+13556,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 989",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+176673,
+2
+]
+},
+{
+"text": "success binding cell cell",
+"ids": [
+0,
+36272,
+6,
+128239,
+38750,
+38750,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1578",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+423,
+19051,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4263",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4828,
+15748,
+2
+]
+},
+{
+"text": "gripper holding",
+"ids": [
+0,
+40158,
+1264,
+104064,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4633",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+192530,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 569",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+176873,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 305",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+136786,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1393",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+702,
+11591,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 859",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+189128,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2450",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+744,
+2525,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4489",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+158287,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3694",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4039,
+14889,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1070",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+209,
+5757,
+2
+]
+},
+{
+"text": "generate problem apply generate problem use retrieval",
+"ids": [
+0,
+139392,
+2967,
+59911,
+139392,
+2967,
+4527,
+456,
+97351,
+1405,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 581",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+190,
+13556,
+2
+]
+},
+{
+"text": "arithmetic problem current column next column",
+"ids": [
+0,
+187,
+8962,
+282,
+9523,
+2967,
+43581,
+3365,
+316,
+19,
+11737,
+3365,
+316,
+19,
+2
+]
+},
+{
+"text": "compute result apply add ten",
+"ids": [
+0,
+9969,
+6743,
+16750,
+59911,
+15190,
+1492,
+2
+]
+},
+{
+"text": "arithmetic subtraction facts digit1",
+"ids": [
+0,
+187,
+8962,
+282,
+9523,
+1614,
+117474,
+15824,
+7,
+153939,
+418,
+2
+]
+},
+{
+"text": "eight elaborate state evaluation positive one",
+"ids": [
+0,
+136659,
+121151,
+13,
+11341,
+219836,
+24491,
+1632,
+2
+]
+},
+{
+"text": "success ontop top block",
+"ids": [
+0,
+36272,
+98,
+13784,
+2663,
+46389,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4011",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1112,
+1662,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 667",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+142745,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1905",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+66007,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4364",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6260,
+13307,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2071",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+387,
+15770,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4457",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+5896,
+12243,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4480",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+104519,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4227",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4828,
+3768,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2891",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1372,
+12183,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4279",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+116518,
+2
+]
+},
+{
+"text": "selection select prohibit failure evaluation becomes prohibit preference",
+"ids": [
+0,
+132216,
+36849,
+63323,
+18,
+137578,
+219836,
+24209,
+7,
+63323,
+18,
+205537,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4235",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4828,
+5843,
+2
+]
+},
+{
+"text": "name move blocks",
+"ids": [
+0,
+9351,
+25813,
+46389,
+7,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 41",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6478,
+2
+]
+},
+{
+"text": "What else will you pack into it? ",
+"ids": [
+0,
+4865,
+37076,
+1221,
+398,
+43824,
+3934,
+442,
+32,
+6,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4539",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+2678,
+9323,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 378",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+134808,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2491",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+744,
+12183,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 516",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+190,
+2485,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3022",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+496,
+4015,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 606",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+6,
+161025,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2027",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+387,
+3768,
+2
+]
+},
+{
+"text": "Do you think the bed is straight enough? ",
+"ids": [
+0,
+984,
+398,
+5351,
+70,
+11958,
+83,
+80560,
+20174,
+32,
+6,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1386",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+702,
+15276,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1916",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+64104,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4569",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+2678,
+14212,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2809",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1372,
+6463,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 5115",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+8651,
+1837,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2582",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+714,
+12012,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 1335",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+702,
+5843,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2834",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1372,
+10289,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4406",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+150744,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4522",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+2678,
+4015,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2907",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+1702,
+8368,
+2
+]
+},
+{
+"text": "How do you know if its cook properly?",
+"ids": [
+0,
+11249,
+54,
+398,
+3714,
+2174,
+6863,
+110309,
+155965,
+32,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4277",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+4828,
+14546,
+2
+]
+},
+{
+"text": "move block propose pick up only correct",
+"ids": [
+0,
+25813,
+46389,
+26171,
+39580,
+1257,
+4734,
+26785,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3993",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+5606,
+11591,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2037",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+387,
+10945,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 4849",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+201,
+178764,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2687",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+116,
+180348,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3392",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+131564,
+2
+]
+},
+{
+"text": "arithmetic elaborate state top number one column",
+"ids": [
+0,
+187,
+8962,
+282,
+9523,
+121151,
+13,
+11341,
+2663,
+14012,
+1632,
+3365,
+316,
+19,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 2537",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+714,
+10945,
+2
+]
+},
+{
+"text": "blocks world RL select operator four blocks 3738",
+"ids": [
+0,
+46389,
+7,
+8999,
+6,
+30121,
+36849,
+39933,
+22759,
+46389,
+7,
+138,
+206007,
+2
+]
+},
+{
+"text": "When does the robot know it is done making the salad? ",
+"ids": [
+0,
+14847,
+14602,
+70,
+11329,
+3714,
+442,
+83,
+16940,
+20662,
+70,
+4559,
+71,
+32,
+6,
+2
+]
+},
+{
+"text": "How were you sure all clothing needed to do in the laundry basket? ",
+"ids": [
+0,
+11249,
+3542,
+398,
+9077,
+756,
+203538,
+44841,
+47,
+54,
+23,
+70,
+240117,
+149241,
+32,
+6,
+2
+]
+},
+{
+"text": "How did you know what to put into the salad? ",
+"ids": [
+0,
+11249,
+6777,
+398,
+3714,
+2367,
+47,
+3884,
+3934,
+70,
+4559,
+71,
+32,
+6,
+2
+]
+},
+{
+"text": "How did you make sure that the old bedsheets didn't spread dirty or dust while carrying them to the washer machine? ",
+"ids": [
+0,
+11249,
+6777,
+398,
+3249,
+9077,
+450,
+70,
+10332,
+11958,
+7816,
+7831,
+15935,
+25,
+18,
+93403,
+5402,
+939,
+707,
+115,
+271,
+12960,
+85358,
+214,
+2856,
+47,
+70,
+509,
+3334,
+36279,
+32,
+6,
+2
+]
+},
+{
+"text": "how does the robot know if the food is ready\n",
+"ids": [
+0,
+3642,
+14602,
+70,
+11329,
+3714,
+2174,
+70,
+15381,
+83,
+43542,
+6,
+2
+]
+},
+{
+"text": "Why did you decide to cook the shrimp and eggs separately? ",
+"ids": [
+0,
+44084,
+6777,
+398,
+28288,
+47,
+110309,
+70,
+90978,
+64357,
+136,
+56125,
+7,
+84797,
+538,
+32,
+6,
+2
+]
+},
+{
+"text": "would  you have time in future to clean the hallway ?",
+"ids": [
+0,
+2806,
+398,
+765,
+1733,
+23,
+22690,
+47,
+46622,
+70,
+23664,
+7514,
+705,
+2
+]
+},
+{
+"text": "Was there a lot of trash when you cleaned? ",
+"ids": [
+0,
+5282,
+2685,
+10,
+5915,
+111,
+5848,
+127,
+3229,
+398,
+46622,
+297,
+32,
+6,
+2
+]
+},
+{
+"text": "How do you let humans know that you are done cleaning  up ?",
+"ids": [
+0,
+11249,
+54,
+398,
+2633,
+118103,
+3714,
+450,
+398,
+621,
+16940,
+174033,
+1257,
+705,
+2
+]
+},
+{
+"text": "How long did it take you to complete those tasks?\n",
+"ids": [
+0,
+11249,
+4989,
+6777,
+442,
+5646,
+398,
+47,
+28484,
+8382,
+66211,
+7,
+32,
+6,
+2
+]
+},
+{
+"text": "Is the cupboard fully closed? ",
+"ids": [
+0,
+2071,
+70,
+45364,
+24351,
+89554,
+155738,
+32,
+6,
+2
+]
+},
+{
+"text": " ",
+"ids": [
+0,
+6,
+2
+]
+},
+{
+"text": "  leading and trailing  ",
+"ids": [
+0,
+105207,
+136,
+141037,
+214,
+6,
+2
+]
+},
+{
+"text": "tab\tseparated\nnewline",
+"ids": [
+0,
+20928,
+84797,
+71,
+3525,
+2256,
+2
+]
+},
+{
+"text": "Ärger (decomposed)",
+"ids": [
+0,
+19428,
+1505,
+15,
+112,
+277,
+144429,
+16,
+2
+]
+},
+{
+"text": "emoji 😀 test",
+"ids": [
+0,
+28,
+121505,
+21119,
+3034,
+2
+]
+},
+{
+"text": "日本語のテスト",
+"ids": [
+0,
+6,
+98449,
+154,
+120256,
+2
+]
+},
+{
+"text": "ﬁ ligature",
+"ids": [
+0,
+809,
+19881,
+6644,
+2
+]
+},
+{
+"text": "ｆｕｌｌｗｉｄｔｈ",
+"ids": [
+0,
+4393,
+146984,
+2
+]
+},
+{
+"text": "a​b zero width",
+"ids": [
+0,
+10,
+876,
+45234,
+6,
+146984,
+2
+]
+},
+{
+"text": "\u0000x",
+"ids": [
+0,
+6,
+3,
+425,
+2
+]
+}
+]
+}
