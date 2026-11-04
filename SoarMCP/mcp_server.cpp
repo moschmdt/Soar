@@ -51,7 +51,7 @@ json tool_definition() {
        "datamap terms and rule names the question matched, and the evidence: "
        "WMEs along the matched paths, decisions, candidates, "
        "preferences, rules and firing counts of the operators it names, and "
-       "episodes in which what it names changed, "
+       "episodes in which what it names changed, facts from semantic memory, "
        "the agent's current deliberation (goal stack, goal, latest "
        "decisions, statistics). Each element says how it was found (via) "
        "and, if it was matched, its alignment score p. Base the answer only "
@@ -295,6 +295,7 @@ json Server::ask(const std::string &question) {
           {"concepts", retrieval["concepts"]},
           {"mappings", retrieval["mappings"]},
           {"rule_mappings", retrieval["rule_mappings"]},
+          {"smem_mappings", retrieval["smem_mappings"]},
           {"query", retrieval["query"]},
           {"decision_log", retrieval["decision_log"]},
           {"results", retrieval["results"]}};

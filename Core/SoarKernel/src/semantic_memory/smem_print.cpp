@@ -334,6 +334,57 @@ id_set SMem_Manager::print_LTM(uint64_t pLTI_ID, double lti_act, std::string* re
     return next;
 }
 
+void SMem_Manager::read_lti_ids(std::vector<uint64_t>& ids)
+{
+    soar_module::sqlite_statement* q = thisAgent->SMem->SQL->vis_lti;
+    while (q->execute() == soar_module::row)
+    {
+        ids.push_back(static_cast<uint64_t>(q->column_int(0)));
+    }
+    q->reinitialize();
+}
+
+void SMem_Manager::read_lti(uint64_t lti_id, std::vector<std::pair<std::string, std::string>>& augmentations)
+{
+    soar_module::sqlite_statement* expand_q = thisAgent->SMem->SQL->web_expand;
+    auto constant = [&](int64_t type, smem_hash_id hash)
+    {
+        std::string text;
+        switch (type)
+        {
+            case STR_CONSTANT_SYMBOL_TYPE:
+                rhash__str(hash, text);
+                make_string_rereadable(text);
+                break;
+            case INT_CONSTANT_SYMBOL_TYPE:
+                to_string(rhash__int(hash), text);
+                break;
+            case FLOAT_CONSTANT_SYMBOL_TYPE:
+                to_string(rhash__float(hash), text);
+                break;
+            default:
+                break;
+        }
+        return text;
+    };
+    expand_q->bind_int(1, lti_id);
+    while (expand_q->execute() == soar_module::row)
+    {
+        std::string attribute = constant(expand_q->column_int(0), expand_q->column_int(1));
+        std::string value;
+        if (expand_q->column_int(4) != SMEM_AUGMENTATIONS_NULL)
+        {
+            get_lti_name(static_cast<uint64_t>(expand_q->column_int(4)), value);
+        }
+        else
+        {
+            value = constant(expand_q->column_int(2), expand_q->column_int(3));
+        }
+        augmentations.push_back(std::make_pair(attribute, value));
+    }
+    expand_q->reinitialize();
+}
+
 void SMem_Manager::print_store(std::string* return_val)
 {
     soar_module::sqlite_statement* q = thisAgent->SMem->SQL->vis_lti;

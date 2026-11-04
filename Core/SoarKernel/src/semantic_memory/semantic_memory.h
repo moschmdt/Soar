@@ -97,6 +97,11 @@ class SMem_Manager
         void        print_store(std::string* return_val);
         void        print_smem_object(uint64_t pLTI_ID, uint64_t depth, std::string* return_val, bool history = false);
 
+        /* The long-term identifiers, and an identifier's (attribute, value) pairs as printed.
+           They only read: activations and working memory stay as they are. */
+        void        read_lti_ids(std::vector<uint64_t>& ids);
+        void        read_lti(uint64_t lti_id, std::vector<std::pair<std::string, std::string>>& augmentations);
+
         /* Where working memory activation needs to give smem information on edgeweights */
         void        invalidate_from_lti(uint64_t invalid_parent);
         void        add_to_invalidate_from_lti_table(uint64_t invalid_parent);

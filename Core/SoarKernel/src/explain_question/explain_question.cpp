@@ -15,6 +15,7 @@
 #include "production.h"
 #include "rhs.h"
 #include "rhs_functions.h"
+#include "semantic_memory.h"
 #include "slot.h"
 #include "symbol.h"
 #include "working_memory.h"
@@ -694,7 +695,8 @@ std::string element_key(const json &e) {
       {"firing-count", {"rule"}},
       {"stat", {"name"}},
       {"aggregate", {"table", "agg", "field", "where"}},
-      {"episode-wme", {"episode", "id", "attr", "value"}}};
+      {"episode-wme", {"episode", "id", "attr", "value"}},
+      {"smem-wme", {"lti", "attr", "value"}}};
   std::string type = e["type"].get<std::string>();
   json key = json::array({type});
   for (const char *field : selectors.at(type)) {
@@ -1613,6 +1615,115 @@ void episode_evidence(agent *thisAgent, const std::vector<QueryPath> &query,
   }
 }
 
+/* ---------- Semantic memory ---------- */
+
+/* The long-term identifiers the question resembles most, with what they hold.
+   The datamap does not describe them, so each is a document of its own: its
+   attributes and constant values. It only reads. */
+json semantic_evidence(agent *thisAgent, SentenceEmbedder *embedder,
+                       const std::vector<std::string> &spans,
+                       const std::vector<std::string> &concepts,
+                       const std::string &lang, const Options &options,
+                       Evidence &ev, std::string &error) {
+  json mappings = json::array();
+  if (options.memory_top_k <= 0 || !thisAgent->SMem->enabled()) {
+    return mappings;
+  }
+  thisAgent->SMem->attach();
+  struct Lti {
+    std::string name, document, term;
+    std::vector<std::pair<std::string, std::string>> augmentations;
+    double score;
+  };
+  std::vector<uint64_t> ids;
+  thisAgent->SMem->read_lti_ids(ids);
+  std::vector<Lti> ltis;
+  for (uint64_t id : ids) {
+    Lti l;
+    l.name = "@" + std::to_string(id);
+    l.score = -2.0;
+    thisAgent->SMem->read_lti(id, l.augmentations);
+    for (const auto &a : l.augmentations) {
+      l.document += (l.document.empty() ? "" : " ") + spaced(a.first);
+      if (a.second.empty() || a.second[0] != '@') {
+        l.document += " " + spaced(a.second);
+      }
+    }
+    if (!l.document.empty()) {
+      ltis.push_back(std::move(l));
+    }
+  }
+  if (ltis.empty()) {
+    return mappings;
+  }
+  if (embedder) {
+    if (spans.empty()) {
+      return mappings;
+    }
+    std::vector<std::string> texts = spans;
+    for (const auto &l : ltis) {
+      texts.push_back(l.document);
+    }
+    auto vectors = embedder->embed(texts, error);
+    if (vectors.size() != texts.size()) {
+      return mappings;
+    }
+    for (size_t d = 0; d < ltis.size(); d++) {
+      for (size_t i = 0; i < spans.size(); i++) {
+        double s = dot(vectors[i], vectors[spans.size() + d]);
+        if (s > ltis[d].score) {
+          ltis[d].score = s;
+          ltis[d].term = spans[i];
+        }
+      }
+    }
+  } else {
+    for (auto &l : ltis) {
+      std::istringstream words(to_lower(l.document));
+      std::vector<NGrams> terms;
+      std::string word;
+      while (words >> word) {
+        terms.push_back(ngrams(word));
+      }
+      for (const auto &concept_word : concepts) {
+        for (const auto &form : word_forms(concept_word, lang)) {
+          NGrams grams = ngrams(form);
+          for (const auto &term : terms) {
+            double s = cosine(grams, term);
+            if (s > l.score) {
+              l.score = s;
+              l.term = concept_word;
+            }
+          }
+        }
+      }
+    }
+  }
+  std::stable_sort(ltis.begin(), ltis.end(), [](const Lti &a, const Lti &b) {
+    return round4(a.score) > round4(b.score);
+  });
+  for (size_t i = 0;
+       i < ltis.size() && static_cast<int>(i) < options.memory_top_k; i++) {
+    const Lti &l = ltis[i];
+    double score = round4(l.score);
+    if (!embedder && score < options.threshold) {
+      break;
+    }
+    for (const auto &a : l.augmentations) {
+      ev.add({{"type", "smem-wme"},
+              {"lti", l.name},
+              {"attr", a.first},
+              {"value", a.second}},
+             "smem", score);
+    }
+    mappings.push_back({{"question_term", l.term},
+                        {"lti", l.name},
+                        {"document", l.document},
+                        {"score", score}});
+  }
+  return mappings;
+}
+
 /* The ^name and constant-valued WMEs of an object */
 void add_object(const WorkingMemoryIndex &wm, const std::string &id,
                 Evidence &ev) {
@@ -1803,6 +1914,8 @@ std::string describe(const json &e) {
   } else if (type == "episode-wme") {
     s << "episode " << e["episode"].dump() << ": (" << str("id") << " ^"
       << str("attr") << " " << str("value") << ")";
+  } else if (type == "smem-wme") {
+    s << "(" << str("lti") << " ^" << str("attr") << " " << str("value") << ")";
   }
   return s.str();
 }
@@ -1891,6 +2004,7 @@ json retrieve(agent *thisAgent, const std::string &question,
     ev.add(e, "path", r.p);
   }
   json rule_mappings = json::array();
+  json smem_mappings = json::array();
   DecisionLog log(thisAgent);
   if (!options.wm_only) {
     json path_items = ev.items;
@@ -1908,6 +2022,11 @@ json retrieve(agent *thisAgent, const std::string &question,
       rule_mappings = rule_evidence(thisAgent, concepts, lang, lexical, ev);
     }
     episode_evidence(thisAgent, query, options, ev);
+    smem_mappings = semantic_evidence(thisAgent, embedder, spans, concepts, lang,
+                                      options, ev, error);
+    if (!error.empty()) {
+      return json{{"error", error}};
+    }
     context_evidence(thisAgent, wm, log, ev);
   }
 
@@ -1930,6 +2049,7 @@ json retrieve(agent *thisAgent, const std::string &question,
                                {"targets", targets}});
   }
   out["rule_mappings"] = rule_mappings;
+  out["smem_mappings"] = smem_mappings;
   out["query"] = json::array();
   for (const auto &q : query) {
     out["query"].push_back(
@@ -1982,6 +2102,7 @@ std::string format_retrieval(const json &result) {
       {"operator", "Operators named in the question"},
       {"rule", "Rules named in the question"},
       {"epmem", "Episodic memory: when it changed"},
+      {"smem", "Semantic memory"},
       {"context", "Current deliberation"}};
   for (const auto &sec : sections) {
     std::vector<const json *> items;

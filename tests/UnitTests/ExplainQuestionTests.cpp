@@ -279,11 +279,34 @@ TEST_F(ExplainQuestionMemoryTest, NoEpisodeEvidenceWithoutEpmem) {
   EXPECT_TRUE(Via(Ask("How did the contents of the jug change?"), "epmem").empty());
 }
 
+TEST_F(ExplainQuestionMemoryTest, SemanticMemoryFindsTheFactsInQuestion) {
+  Output("smem --set learning on");
+  Output("smem --add {(<a> ^name zero ^digit 0 ^next <b>) (<b> ^name one ^digit 1) "
+         "(<c> ^name banana ^colour yellow)}");
+  Output("run 2");
+  std::string wm = Output("print --internal (* ^* *)");
+  std::string stats = Stats("smem --stats");
+  /* Only one fact matches: smem --add numbers new identifiers in the order of
+     their pointers, so which of two equal facts comes first varies. */
+  nlohmann::json r = Ask("What is called zero?");
+  EXPECT_EQ(Output("print --internal (* ^* *)"), wm);
+  EXPECT_EQ(Stats("smem --stats"), stats) << "no retrieval, no new activation";
+  EXPECT_TRUE(Find(r, "smem-wme", "smem", {{"attr", "name"}, {"value", "zero"}})) << r.dump();
+  EXPECT_TRUE(Find(r, "smem-wme", "smem", {{"attr", "digit"}, {"value", "0"}})) << r.dump();
+  EXPECT_FALSE(Find(r, "smem-wme", "smem", {{"attr", "colour"}})) << "nothing like the question";
+  EXPECT_FALSE(Find(r, "smem-wme", "smem", {{"attr", "digit"}, {"value", "1"}})) << "another fact";
+  ASSERT_FALSE(r["smem_mappings"].empty());
+  EXPECT_EQ(r["smem_mappings"][0]["question_term"], "zero");
+}
+
 TEST_F(ExplainQuestionMemoryTest, MemoriesAreLeftOutOfThePathOnlyResult) {
   Output("epmem --set learning on");
+  Output("smem --set learning on");
+  Output("smem --add {(<a> ^name zero ^digit 0)}");
   Output("run 12");
   nlohmann::json r = Ask("--wm-only How did the contents of the jug change?");
   EXPECT_TRUE(Via(r, "epmem").empty());
+  EXPECT_TRUE(Via(r, "smem").empty());
 }
 
 TEST_F(ExplainQuestionTest, NoMatchGivesOnlyTheContext) {

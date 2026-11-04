@@ -1,6 +1,6 @@
 # Asking an Agent a Question
 
-`explain question` answers a natural-language question with evidence from the agent: working memory elements (WMEs), operator decisions with their candidates and preferences, rules and their firing counts, run statistics and earlier episodes. `soar-mcp` offers the same through the Model Context Protocol (MCP). An LLM client can then ask the agent questions and answer from what the agent actually holds, not from what the LLM assumes.
+`explain question` answers a natural-language question with evidence from the agent: working memory elements (WMEs), operator decisions with their candidates and preferences, rules and their firing counts, run statistics, earlier episodes and facts from semantic memory. `soar-mcp` offers the same through the Model Context Protocol (MCP). An LLM client can then ask the agent questions and answer from what the agent actually holds, not from what the LLM assumes.
 
 ## How the matching works
 
@@ -9,7 +9,7 @@
 3. Each mapping points to the datamap paths its term occurs at (`jug.contents`, `operator.fill-jug.contents`, …). An enumeration value filters the path's last WME (`operator.name = fill`).
 4. The paths are followed in working memory, from the top state or from every state. The result contains every WME on the way, plus the `^name` and constant-valued WMEs of the objects reached, so that identifiers such as `B3` stay resolvable. Each WME carries the score `p` of the mapping that reached it.
 
-Besides these **path** WMEs, the result holds five more kinds of evidence. `--wm-only` leaves them out.
+Besides these **path** WMEs, the result holds six more kinds of evidence. `--wm-only` leaves them out.
 
 - **provenance**: the acceptable preferences behind a path WME on a state, and the rules that made them.
 - **operator**: for each operator whose name a question word matched ("filled" matches `fill`):
@@ -18,6 +18,7 @@ Besides these **path** WMEs, the result holds five more kinds of evidence. `--wm
   - the rules named after it, proposing it or preferring it, with their firing counts.
 - **rule**: rules whose name a question word matches ("goal" matches `water-jug*detect*goal*achieved`), with their firing counts. A word that occurs in more than 10 rule names says nothing about the question and is skipped.
 - **epmem**: when what the question names changed. For each datamap path of the query, from the latest episode backwards, the three latest changes of what the path reaches: the WMEs that went and came, each with its episode, plus the constant-valued WMEs of the objects involved. It needs `epmem --set learning on` and looks back over at most 1000 episodes.
+- **smem**: facts the question resembles. The datamap does not describe semantic memory, so each long-term identifier is a document of its own, made of its attributes and constant values. The three that score best against the question are returned with all they hold.
 - **context**: the current deliberation, included for every question:
   - the top state's WMEs and where they come from;
   - the goal (the top state's `^desired` structure);
@@ -27,13 +28,13 @@ Besides these **path** WMEs, the result holds five more kinds of evidence. `--wm
   - the rules that propose operators, halt the agent, give RL rewards or evaluate a look-ahead (`^success`, `^failure`, `^numeric-value`);
   - decision counts and run statistics.
 
-Every element has the format of the gold traces in the explainable-soar-agents test set: a `type`, the fields that identify it, and the values the agent holds. It also has `via` (`path`, `provenance`, `operator`, `rule`, `epmem` or `context`) and `p`, which is `null` for context. An element appears once, under the first kind that found it.
+Every element has the format of the gold traces in the explainable-soar-agents test set: a `type`, the fields that identify it, and the values the agent holds. It also has `via` (`path`, `provenance`, `operator`, `rule`, `epmem`, `smem` or `context`) and `p`, which is `null` for context. An element appears once, under the first kind that found it.
 
 All of this is deterministic. One question reads working memory once, so all paths see the same decision cycle.
 
-Reading episodes changes nothing in the agent: no retrieval and no new episode. `explain question` does not use the `^epmem` link.
+Reading the memories changes nothing in the agent: no retrieval, no new episode, no change of activation. `explain question` uses neither the `^epmem` nor the `^smem` link.
 
-An element of an episode is `{"type": "episode-wme", "episode": 148, "id": "id3", "attr": "contents", "value": "0", "path": [...]}`, as `epmem --print 148` shows it. Episode `n` holds the state after decision cycle `n`. Its identifiers are EpMem's own nodes, not working memory's: `id3` for `<id3>`. An acceptable, which EpMem prints as `^operator* <id5>`, is the attribute `operator` with the value `id5 +`.
+An element of an episode is `{"type": "episode-wme", "episode": 148, "id": "id3", "attr": "contents", "value": "0", "path": [...]}`, as `epmem --print 148` shows it. Episode `n` holds the state after decision cycle `n`. Its identifiers are EpMem's own nodes, not working memory's: `id3` for `<id3>`. An acceptable, which EpMem prints as `^operator* <id5>`, is the attribute `operator` with the value `id5 +`. An element of semantic memory is `{"type": "smem-wme", "lti": "@1", "attr": "digit", "value": "0"}`, as `smem --history @1` shows it.
 
 ## Linking with embeddings (any language)
 
@@ -99,6 +100,7 @@ With `--json`, the result is one object:
 | `mappings` | `question_term`, `datamap_term`, `score`, `kind` (`attribute`, `value` or `comment`) and `targets`: the `[path, value]` pairs the term points to |
 | `query` | the paths followed, each with its `value` filter (or `null`) and `score` |
 | `rule_mappings` | `question_term`, `rule_term`, `score` and the `rules` whose names contain the term |
+| `smem_mappings` | `question_term`, `score` and the `lti` found by it, with the document it was compared with |
 | `decision_log` | whether the operator explanation log exists (`explain track-operator`) |
 | `results` | the evidence elements described above. A WME has `id`, `attr`, `value` (as `print` shows it; acceptable preferences end in a space and `+`) and `timetag`; a path WME also has the `path` that reached it |
 
@@ -125,7 +127,7 @@ It offers one read-only tool, `ask_agent(question)`:
 1. It detects the question's language. With `--bridge translate`, if that language differs from the datamap's (`--datamap-language`, default `en`) and the client supports **sampling**, it asks the client's LLM for a translation.
 2. It runs `explain question --json` in the kernel.
 
-The tool result holds `question`, `language`, `translated`, `question_en`, `concepts`, `mappings`, `rule_mappings`, `query`, `decision_log` and `results`. It comes as structured content, and as the same JSON in a text block for clients without structured content support.
+The tool result holds `question`, `language`, `translated`, `question_en`, `concepts`, `mappings`, `rule_mappings`, `smem_mappings`, `query`, `decision_log` and `results`. It comes as structured content, and as the same JSON in a text block for clients without structured content support.
 
 The server needs no LLM of its own and never runs the agent. It sends nothing to the kernel except `explain question`. In `--connect` mode the question runs whenever the kernel processes the request; that can be between two phases of a running agent.
 
@@ -138,4 +140,5 @@ The server needs no LLM of its own and never runs the agent. It sends nothing to
 - Decisions are only known while operators are tracked (`explain track-operator --all`).
 - The context makes the result large: on the explainable-soar-agents test agents about 150 elements, roughly 20,000 characters of JSON, per question. It is what lets questions without a matching word ("Why haven't you started yet?") be answered, so `--wm-only` is the way to compare without it.
 - Episodes are found along the query's datamap paths, so a question whose words reach no path finds none. A path through `^operator` often finds nothing, because the selected operator is frequently not in an episode: acceptables are stored, and in several test agents the selected one never is.
-- Semantic memory is not searched yet.
+- Semantic memory is compared as a whole object at a time, and only with the words of the question. A fact reached only through another one (`^next @4`) is not followed. With the embedding linker the three best are always returned, however low their scores, as with `top-k` above.
+- The `@n` of a long-term identifier that `smem --add` creates depends on the order of pointers in Soar's `ltm_set`, when one clause creates several. It stayed the same in 30 runs of `arithmetic-smem`, but is not guaranteed, so regenerated snapshots should be checked against gold traces that name one.
