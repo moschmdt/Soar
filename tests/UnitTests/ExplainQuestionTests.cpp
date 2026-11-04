@@ -7,6 +7,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <set>
+#include <sstream>
+#include <vector>
 
 namespace {
 
@@ -179,6 +182,108 @@ TEST_F(ExplainQuestionTest, ValueMatchFiltersOnTheEnumerationValue) {
   nlohmann::json r = Ask("Which jug do you fill?");
   EXPECT_TRUE(HasWme(r, "name", "fill"));
   EXPECT_TRUE(HasWme(r, "volume", "5")) << "the jug the operator fills";
+}
+
+/* An agent whose jug fills up over several decisions, with EpMem on */
+class ExplainQuestionMemoryTest : public ExplainQuestionTest {
+protected:
+  void SetUp() override {
+    ExplainQuestionTest::SetUp();
+    kernel->DestroyAgent(agent);
+    agent = kernel->CreateAgent("explain-question-memory-test");
+    for (const char *rule :
+         {"sp {propose*init (state <s> ^superstate nil -^jug) --> "
+          "(<s> ^operator <o> + =) (<o> ^name init)}",
+          "sp {apply*init (state <s> ^operator.name init) --> (<s> ^jug <j>) "
+          "(<j> ^contents 0 ^volume 5)}",
+          "sp {propose*fill (state <s> ^jug <j>) (<j> ^contents { <c> < 3 }) --> "
+          "(<s> ^operator <o> + =) (<o> ^name fill)}",
+          "sp {apply*fill (state <s> ^operator.name fill ^jug <j>) "
+          "(<j> ^contents <c>) --> (<j> ^contents <c> - (+ <c> 1))}"}) {
+      agent->ExecuteCommandLine(rule);
+      ASSERT_FALSE(agent->HadError()) << agent->GetLastErrorDescription();
+    }
+    ASSERT_TRUE(agent->SetDatamap(DATAMAP));
+  }
+
+  std::string Output(const char *command) {
+    return agent->ExecuteCommandLine(command);
+  }
+
+  /* The statistics without SQLite's memory counters, which any read moves */
+  std::string Stats(const char *command) {
+    std::istringstream lines(Output(command));
+    std::string line, kept;
+    while (std::getline(lines, line)) {
+      if (line.rfind("Memory", 0) != 0) {
+        kept += line + "\n";
+      }
+    }
+    return kept;
+  }
+
+  static std::vector<nlohmann::json> Via(const nlohmann::json &r,
+                                         const std::string &via) {
+    std::vector<nlohmann::json> found;
+    for (const auto &e : r["results"]) {
+      if (e["via"] == via) {
+        found.push_back(e);
+      }
+    }
+    return found;
+  }
+};
+
+TEST_F(ExplainQuestionMemoryTest, EpisodesShowWhenAValueChanged) {
+  Output("epmem --set learning on");
+  Output("run 12");
+  nlohmann::json r = Ask("How did the contents of the jug change?");
+  std::set<std::pair<int64_t, std::string>> contents;
+  for (const auto &e : Via(r, "epmem")) {
+    EXPECT_EQ(e["type"], "episode-wme");
+    EXPECT_TRUE(e["p"].is_number());
+    if (e["attr"] == "contents") {
+      contents.insert({e["episode"].get<int64_t>(), e["value"].get<std::string>()});
+    }
+  }
+  /* before and after each change, in episodes that really hold these values */
+  std::set<std::string> values;
+  for (const auto &c : contents) {
+    values.insert(c.second);
+    std::string episode = Output(("epmem --print " + std::to_string(c.first)).c_str());
+    EXPECT_NE(episode.find("^contents " + c.second), std::string::npos) << episode;
+  }
+  EXPECT_EQ(values, (std::set<std::string>{"0", "1", "2", "3"}));
+  EXPECT_TRUE(Find(r, "episode-wme", "epmem", {{"attr", "volume"}, {"value", "5"}}))
+      << "the object stays identifiable";
+}
+
+TEST_F(ExplainQuestionMemoryTest, EpisodeEvidenceIsLimitedAndReadOnly) {
+  Output("epmem --set learning on");
+  Output("run 12");
+  std::string wm = Output("print --internal (* ^* *)");
+  std::string stats = Stats("epmem --stats");
+  nlohmann::json r = Ask("How did the contents of the jug change?");
+  EXPECT_EQ(Output("print --internal (* ^* *)"), wm);
+  EXPECT_EQ(Stats("epmem --stats"), stats) << "no retrieval, no new episode";
+  std::set<int64_t> episodes;
+  for (const auto &e : Via(r, "epmem")) {
+    episodes.insert(e["episode"].get<int64_t>());
+  }
+  EXPECT_LE(episodes.size(), 6u) << "at most 3 changes, each before and after";
+}
+
+TEST_F(ExplainQuestionMemoryTest, NoEpisodeEvidenceWithoutEpmem) {
+  Output("epmem --set learning off");
+  Output("run 12");
+  EXPECT_TRUE(Via(Ask("How did the contents of the jug change?"), "epmem").empty());
+}
+
+TEST_F(ExplainQuestionMemoryTest, MemoriesAreLeftOutOfThePathOnlyResult) {
+  Output("epmem --set learning on");
+  Output("run 12");
+  nlohmann::json r = Ask("--wm-only How did the contents of the jug change?");
+  EXPECT_TRUE(Via(r, "epmem").empty());
 }
 
 TEST_F(ExplainQuestionTest, NoMatchGivesOnlyTheContext) {

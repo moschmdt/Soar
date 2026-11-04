@@ -5068,21 +5068,11 @@ inline std::string _epmem_print_sti(epmem_node_id id)
     return t1;
 }
 
-void epmem_print_episode(agent* thisAgent, epmem_time_id memory_id, std::string* buf)
+// The WMEs of a valid episode: the long-term identifiers among its nodes, and node -> attribute -> values
+static void epmem_fill_episode_map(agent* thisAgent, epmem_time_id memory_id,
+                                   std::map< epmem_node_id, std::string >& ltis,
+                                   std::map< epmem_node_id, std::map< std::string, std::list< std::string > > >& ep)
 {
-    epmem_attach(thisAgent);
-
-    // if bad memory, bail
-    buf->clear();
-    if ((memory_id == EPMEM_MEMID_NONE) ||
-            !epmem_valid_episode(thisAgent, memory_id))
-    {
-        return;
-    }
-
-    // fill episode map
-    std::map< epmem_node_id, std::string > ltis;
-    std::map< epmem_node_id, std::map< std::string, std::list< std::string > > > ep;
     {
         soar_module::sqlite_statement* my_q;
         std::string temp_s, temp_s2, temp_s3;
@@ -5157,6 +5147,46 @@ void epmem_print_episode(agent* thisAgent, epmem_time_id memory_id, std::string*
             epmem_rit_clear_left_right(thisAgent);
         }
     }
+}
+
+bool epmem_read_episode(agent* thisAgent, epmem_time_id memory_id, epmem_episode_wmes& wmes)
+{
+    epmem_attach(thisAgent);
+
+    wmes.clear();
+    if ((memory_id == EPMEM_MEMID_NONE) ||
+            !epmem_valid_episode(thisAgent, memory_id))
+    {
+        return false;
+    }
+
+    std::map< epmem_node_id, std::string > ltis;
+    std::map< epmem_node_id, std::map< std::string, std::list< std::string > > > ep;
+    epmem_fill_episode_map(thisAgent, memory_id, ltis, ep);
+    for (auto& node : ep)
+    {
+        auto lti = ltis.find(node.first);
+        wmes[lti == ltis.end() ? _epmem_print_sti(node.first) : lti->second] = node.second;
+    }
+    return true;
+}
+
+void epmem_print_episode(agent* thisAgent, epmem_time_id memory_id, std::string* buf)
+{
+    epmem_attach(thisAgent);
+
+    // if bad memory, bail
+    buf->clear();
+    if ((memory_id == EPMEM_MEMID_NONE) ||
+            !epmem_valid_episode(thisAgent, memory_id))
+    {
+        return;
+    }
+
+    // fill episode map
+    std::map< epmem_node_id, std::string > ltis;
+    std::map< epmem_node_id, std::map< std::string, std::list< std::string > > > ep;
+    epmem_fill_episode_map(thisAgent, memory_id, ltis, ep);
 
     // output
     {

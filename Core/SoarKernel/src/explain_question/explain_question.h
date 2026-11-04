@@ -186,6 +186,13 @@ struct Options {
                              environment variable SOAR_EMBEDDING_MODEL */
   int span_words = 3;     /* embedding: longest word span of the question */
   int rule_top_k = 3;     /* embedding: rules to return */
+
+  /* Episodic and semantic memory, read without writing to the agent. For every
+     datamap target, the memory_top_k latest episodes in which what it reaches
+     changed, looking back over at most episodes_scanned episodes; and the
+     memory_top_k long-term identifiers most like the question. 0: neither. */
+  int memory_top_k = 3;
+  int episodes_scanned = 1000;
 };
 
 /* Runs the retrieval for one question and returns its result as JSON:

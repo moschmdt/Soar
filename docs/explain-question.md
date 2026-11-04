@@ -1,6 +1,6 @@
 # Asking an Agent a Question
 
-`explain question` answers a natural-language question with evidence from the agent: working memory elements (WMEs), operator decisions with their candidates and preferences, rules and their firing counts, and run statistics. `soar-mcp` offers the same through the Model Context Protocol (MCP). An LLM client can then ask the agent questions and answer from what the agent actually holds, not from what the LLM assumes.
+`explain question` answers a natural-language question with evidence from the agent: working memory elements (WMEs), operator decisions with their candidates and preferences, rules and their firing counts, run statistics and earlier episodes. `soar-mcp` offers the same through the Model Context Protocol (MCP). An LLM client can then ask the agent questions and answer from what the agent actually holds, not from what the LLM assumes.
 
 ## How the matching works
 
@@ -9,7 +9,7 @@
 3. Each mapping points to the datamap paths its term occurs at (`jug.contents`, `operator.fill-jug.contents`, …). An enumeration value filters the path's last WME (`operator.name = fill`).
 4. The paths are followed in working memory, from the top state or from every state. The result contains every WME on the way, plus the `^name` and constant-valued WMEs of the objects reached, so that identifiers such as `B3` stay resolvable. Each WME carries the score `p` of the mapping that reached it.
 
-Besides these **path** WMEs, the result holds four more kinds of evidence. `--wm-only` leaves them out.
+Besides these **path** WMEs, the result holds five more kinds of evidence. `--wm-only` leaves them out.
 
 - **provenance**: the acceptable preferences behind a path WME on a state, and the rules that made them.
 - **operator**: for each operator whose name a question word matched ("filled" matches `fill`):
@@ -17,6 +17,7 @@ Besides these **path** WMEs, the result holds four more kinds of evidence. `--wm
   - its current preferences in every state;
   - the rules named after it, proposing it or preferring it, with their firing counts.
 - **rule**: rules whose name a question word matches ("goal" matches `water-jug*detect*goal*achieved`), with their firing counts. A word that occurs in more than 10 rule names says nothing about the question and is skipped.
+- **epmem**: when what the question names changed. For each datamap path of the query, from the latest episode backwards, the three latest changes of what the path reaches: the WMEs that went and came, each with its episode, plus the constant-valued WMEs of the objects involved. It needs `epmem --set learning on` and looks back over at most 1000 episodes.
 - **context**: the current deliberation, included for every question:
   - the top state's WMEs and where they come from;
   - the goal (the top state's `^desired` structure);
@@ -26,9 +27,13 @@ Besides these **path** WMEs, the result holds four more kinds of evidence. `--wm
   - the rules that propose operators, halt the agent, give RL rewards or evaluate a look-ahead (`^success`, `^failure`, `^numeric-value`);
   - decision counts and run statistics.
 
-Every element has the format of the gold traces in the explainable-soar-agents test set: a `type`, the fields that identify it, and the values the agent holds. It also has `via` (`path`, `provenance`, `operator`, `rule` or `context`) and `p`, which is `null` for context. An element appears once, under the first kind that found it.
+Every element has the format of the gold traces in the explainable-soar-agents test set: a `type`, the fields that identify it, and the values the agent holds. It also has `via` (`path`, `provenance`, `operator`, `rule`, `epmem` or `context`) and `p`, which is `null` for context. An element appears once, under the first kind that found it.
 
 All of this is deterministic. One question reads working memory once, so all paths see the same decision cycle.
+
+Reading episodes changes nothing in the agent: no retrieval and no new episode. `explain question` does not use the `^epmem` link.
+
+An element of an episode is `{"type": "episode-wme", "episode": 148, "id": "id3", "attr": "contents", "value": "0", "path": [...]}`, as `epmem --print 148` shows it. Episode `n` holds the state after decision cycle `n`. Its identifiers are EpMem's own nodes, not working memory's: `id3` for `<id3>`. An acceptable, which EpMem prints as `^operator* <id5>`, is the attribute `operator` with the value `id5 +`.
 
 ## Linking with embeddings (any language)
 
@@ -132,4 +137,5 @@ The server needs no LLM of its own and never runs the agent. It sends nothing to
 - The embedding model is a 2.3 GB file and about 1.2 GB of memory. A quantized model or a smaller one would need its own evaluation.
 - Decisions are only known while operators are tracked (`explain track-operator --all`).
 - The context makes the result large: on the explainable-soar-agents test agents about 150 elements, roughly 20,000 characters of JSON, per question. It is what lets questions without a matching word ("Why haven't you started yet?") be answered, so `--wm-only` is the way to compare without it.
-- Episodic memory is not searched yet.
+- Episodes are found along the query's datamap paths, so a question whose words reach no path finds none. A path through `^operator` often finds nothing, because the selected operator is frequently not in an episode: acceptables are stored, and in several test agents the selected one never is.
+- Semantic memory is not searched yet.

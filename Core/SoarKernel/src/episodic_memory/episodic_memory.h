@@ -477,6 +477,11 @@ extern void epmem_init_db(agent* thisAgent, bool readonly = false);
 extern void epmem_visualize_episode(agent* thisAgent, epmem_time_id memory_id, std::string* buf);
 extern void epmem_print_episode(agent* thisAgent, epmem_time_id memory_id, std::string* buf);
 
+// The WMEs of an episode as stored: node as printed (<id3> or @4) -> attribute -> values. An acceptable
+// WME has the attribute attr*. It only reads: unlike a retrieval, it puts nothing into working memory.
+typedef std::map< std::string, std::map< std::string, std::list< std::string > > > epmem_episode_wmes;
+extern bool epmem_read_episode(agent* thisAgent, epmem_time_id memory_id, epmem_episode_wmes& wmes);
+
 extern epmem_hash_id epmem_temporal_hash(agent* thisAgent, Symbol* sym, bool add_on_fail = true);
 //////////////////////////////////////////////////////////
 // Episodic Memory Search

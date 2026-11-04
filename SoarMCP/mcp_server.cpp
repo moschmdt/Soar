@@ -51,6 +51,7 @@ json tool_definition() {
        "datamap terms and rule names the question matched, and the evidence: "
        "WMEs along the matched paths, decisions, candidates, "
        "preferences, rules and firing counts of the operators it names, and "
+       "episodes in which what it names changed, "
        "the agent's current deliberation (goal stack, goal, latest "
        "decisions, statistics). Each element says how it was found (via) "
        "and, if it was matched, its alignment score p. Base the answer only "

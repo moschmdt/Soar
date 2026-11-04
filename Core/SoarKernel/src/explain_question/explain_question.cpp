@@ -8,6 +8,7 @@
 #include "embedding_linker.h"
 
 #include "agent.h"
+#include "episodic_memory.h"
 #include "instantiation.h"
 #include "operator_explanation.h"
 #include "preference.h"
@@ -692,7 +693,8 @@ std::string element_key(const json &e) {
       {"rule", {"name"}},
       {"firing-count", {"rule"}},
       {"stat", {"name"}},
-      {"aggregate", {"table", "agg", "field", "where"}}};
+      {"aggregate", {"table", "agg", "field", "where"}},
+      {"episode-wme", {"episode", "id", "attr", "value"}}};
   std::string type = e["type"].get<std::string>();
   json key = json::array({type});
   for (const char *field : selectors.at(type)) {
@@ -1438,6 +1440,179 @@ void provenance_evidence(agent *thisAgent, const WorkingMemoryIndex &wm,
   }
 }
 
+/* ---------- Episodic memory ---------- */
+
+/* A WME of an episode, in the notation of working memory: an identifier without
+   its brackets (id3, @4), an acceptable as (id ^attr value +). The bracketed
+   nodes are EpMem's own, not working-memory identifiers. */
+struct EpisodeWme {
+  std::string id, attr, value;
+  std::string to; /* the identifier it leads to, or empty */
+};
+using EpisodeKey = std::tuple<std::string, std::string, std::string>;
+using Episode = std::map<std::string, std::vector<EpisodeWme>>;
+
+std::string episode_node(const std::string &printed) {
+  return printed.size() > 2 && printed[0] == '<' ? printed.substr(1, printed.size() - 2)
+                                                 : printed;
+}
+
+Episode read_episode(agent *thisAgent, epmem_time_id id) {
+  Episode episode;
+  epmem_episode_wmes wmes;
+  if (!epmem_read_episode(thisAgent, id, wmes)) {
+    return episode;
+  }
+  for (const auto &node : wmes) {
+    std::vector<EpisodeWme> &out = episode[episode_node(node.first)];
+    for (const auto &slot : node.second) {
+      bool acceptable = !slot.first.empty() && slot.first.back() == '*';
+      std::string attr =
+          acceptable ? slot.first.substr(0, slot.first.size() - 1) : slot.first;
+      for (const auto &value : slot.second) {
+        bool identifier = value[0] == '@' || value.compare(0, 3, "<id") == 0;
+        std::string name = identifier ? episode_node(value) : value;
+        out.push_back({episode_node(node.first), attr,
+                       acceptable ? name + " +" : name,
+                       identifier ? name : std::string()});
+      }
+    }
+  }
+  return episode;
+}
+
+/* What a datamap path reaches in an episode, as WorkingMemoryIndex::follow does
+   in working memory: an episode is the top state of an earlier cycle */
+std::set<EpisodeKey> follow_episode(const Episode &episode, const Path &path,
+                                    const std::string *value) {
+  struct Chain {
+    std::string end;
+    std::vector<EpisodeKey> wmes;
+    std::string last;
+  };
+  std::vector<Chain> chains{{"id0", {}, ""}};
+  for (const auto &attr : path) {
+    std::vector<Chain> next;
+    for (const auto &c : chains) {
+      auto it = c.end.empty() ? episode.end() : episode.find(c.end);
+      if (it == episode.end()) {
+        continue;
+      }
+      for (const auto &w : it->second) {
+        if (w.attr == attr) {
+          Chain n{w.to, c.wmes, w.value};
+          n.wmes.emplace_back(w.id, w.attr, w.value);
+          next.push_back(std::move(n));
+        }
+      }
+    }
+    chains.swap(next);
+  }
+  std::set<EpisodeKey> found;
+  for (const auto &c : chains) {
+    if (value && c.last != *value) {
+      continue;
+    }
+    found.insert(c.wmes.begin(), c.wmes.end());
+    auto it = c.end.empty() ? episode.end() : episode.find(c.end);
+    if (it != episode.end()) {
+      for (const auto &w : it->second) {
+        if (w.to.empty()) {
+          found.emplace(w.id, w.attr, w.value);
+        }
+      }
+    }
+  }
+  return found;
+}
+
+void add_episode_change(const Episode &episode, epmem_time_id id,
+                        const std::set<EpisodeKey> &changed, const QueryPath &q,
+                        Evidence &ev) {
+  auto add = [&](const std::string &wme_id, const std::string &attr,
+                 const std::string &value) {
+    ev.add({{"type", "episode-wme"},
+            {"episode", id},
+            {"id", wme_id},
+            {"attr", attr},
+            {"value", value},
+            {"path", path_json(q.path)}},
+           "epmem", q.score);
+  };
+  /* the objects involved stay identifiable: their constant-valued WMEs */
+  auto constants = [&](const std::string &object) {
+    auto it = object == "id0" ? episode.end() : episode.find(object);
+    if (it != episode.end()) {
+      for (const auto &w : it->second) {
+        if (w.to.empty()) {
+          add(w.id, w.attr, w.value);
+        }
+      }
+    }
+  };
+  for (const auto &k : changed) {
+    add(std::get<0>(k), std::get<1>(k), std::get<2>(k));
+    constants(std::get<0>(k));
+    const std::string &value = std::get<2>(k);
+    constants(value.substr(0, value.find(" +")));
+  }
+}
+
+/* When what the question's datamap targets reach last changed, going back from
+   the latest episode: the WMEs before and after each change. It only reads. */
+void episode_evidence(agent *thisAgent, const std::vector<QueryPath> &query,
+                      const Options &options, Evidence &ev) {
+  if (options.memory_top_k <= 0 || query.empty() || !epmem_enabled(thisAgent)) {
+    return;
+  }
+  struct Target {
+    const QueryPath *q;
+    std::set<EpisodeKey> after;
+    bool started;
+    int changes;
+  };
+  std::vector<Target> targets;
+  for (const auto &q : query) {
+    targets.push_back({&q, {}, false, 0});
+  }
+  epmem_time_id id = thisAgent->EpMem->epmem_stats->time->get_value() - 1;
+  epmem_time_id later_id = 0;
+  Episode later;
+  for (int scanned = 0; id >= 1 && scanned < options.episodes_scanned;
+       id--, scanned++) {
+    Episode now = read_episode(thisAgent, id);
+    if (now.empty()) {
+      continue;
+    }
+    bool open = false;
+    for (auto &t : targets) {
+      if (t.changes >= options.memory_top_k) {
+        continue;
+      }
+      std::set<EpisodeKey> reached = follow_episode(
+          now, t.q->path, t.q->has_value ? &t.q->value : nullptr);
+      if (t.started && reached != t.after) {
+        std::set<EpisodeKey> gone, came;
+        std::set_difference(t.after.begin(), t.after.end(), reached.begin(),
+                            reached.end(), std::inserter(gone, gone.end()));
+        std::set_difference(reached.begin(), reached.end(), t.after.begin(),
+                            t.after.end(), std::inserter(came, came.end()));
+        add_episode_change(later, later_id, gone, *t.q, ev);
+        add_episode_change(now, id, came, *t.q, ev);
+        t.changes++;
+      }
+      t.after = std::move(reached);
+      t.started = true;
+      open = open || t.changes < options.memory_top_k;
+    }
+    if (!open) {
+      break;
+    }
+    later = std::move(now);
+    later_id = id;
+  }
+}
+
 /* The ^name and constant-valued WMEs of an object */
 void add_object(const WorkingMemoryIndex &wm, const std::string &id,
                 Evidence &ev) {
@@ -1625,6 +1800,9 @@ std::string describe(const json &e) {
         << " " << w[2].dump();
     }
     s << " = " << e["value"].dump();
+  } else if (type == "episode-wme") {
+    s << "episode " << e["episode"].dump() << ": (" << str("id") << " ^"
+      << str("attr") << " " << str("value") << ")";
   }
   return s.str();
 }
@@ -1729,6 +1907,7 @@ json retrieve(agent *thisAgent, const std::string &question,
       lexical.top_k = options.top_k > 0 ? options.top_k : 1;
       rule_mappings = rule_evidence(thisAgent, concepts, lang, lexical, ev);
     }
+    episode_evidence(thisAgent, query, options, ev);
     context_evidence(thisAgent, wm, log, ev);
   }
 
@@ -1802,6 +1981,7 @@ std::string format_retrieval(const json &result) {
       {"provenance", "Where those WMEs come from"},
       {"operator", "Operators named in the question"},
       {"rule", "Rules named in the question"},
+      {"epmem", "Episodic memory: when it changed"},
       {"context", "Current deliberation"}};
   for (const auto &sec : sections) {
     std::vector<const json *> items;
