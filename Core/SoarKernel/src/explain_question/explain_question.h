@@ -161,8 +161,18 @@ private:
 
 /* ---------- The whole retrieval ---------- */
 
+constexpr double DEFAULT_THRESHOLD_LEXICAL = 0.7;
+/* The highest that costs neither English nor German more than 0.01 of key
+   recall on the development items (docs/linking-evaluation.md in the
+   explainable-soar-agents repository). It filters little: German questions
+   score lower against an English datamap, so a higher one costs them first. */
+constexpr double DEFAULT_THRESHOLD_EMBEDDING = 0.5;
+
 struct Options {
-  double threshold = 0.7;
+  double threshold = -1;       /* minimum score of a link. Below 0: the linker's
+                                  default, DEFAULT_THRESHOLD_LEXICAL or
+                                  DEFAULT_THRESHOLD_EMBEDDING, because the two
+                                  scores are on different scales */
   int top_k = 0;               /* 0: the linker's default, 1 for lexical (score
                                   levels), 5 for embedding (targets) */
   bool all_states = false;     /* follow paths from every state, not only the
@@ -179,8 +189,7 @@ struct Options {
      word spans with documents about the datamap items and the rule names,
      for any language the model knows (BAAI/bge-m3, see embedding_linker.h).
      The embedding linker returns the top_k best datamap targets and the
-     rule_top_k best rules, however low their scores; threshold does not
-     apply to it. */
+     rule_top_k best rules that reach the threshold, which can be none. */
   std::string linker = "lexical";
   std::string model_dir;  /* embedding: the model directory; empty: the
                              environment variable SOAR_EMBEDDING_MODEL */

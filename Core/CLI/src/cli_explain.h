@@ -47,7 +47,7 @@ public:
     bool wm_only = false;
     std::string datamap_file, language, scope = "top", linker = "lexical",
         model_dir;
-    double threshold = 0.7;
+    double threshold = -1; /* the linker's default */
     int top_k = 0, span_words = 3;
 
     for (;;) {

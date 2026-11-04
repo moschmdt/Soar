@@ -430,7 +430,7 @@ TEST_F(ExplainQuestionTest, EmbeddingLinkerLinksAGermanQuestion) {
   ASSERT_TRUE(agent->SetDatamap(DATAMAP));
   nlohmann::json r =
       Ask(std::string("--linker embedding --model {") + model +
-          "} --top-k 4 Wie viel Wasser ist in den Krügen?");
+          "} --threshold 0 --top-k 4 Wie viel Wasser ist in den Krügen?");
   EXPECT_EQ(r["linker"], "embedding");
   EXPECT_EQ(r["mappings"].size(), 4u);
   for (const auto &m : r["mappings"]) {
@@ -440,6 +440,50 @@ TEST_F(ExplainQuestionTest, EmbeddingLinkerLinksAGermanQuestion) {
   /* the German words are not dropped as stopwords */
   EXPECT_EQ(r["concepts"][0], "Wie");
   EXPECT_FALSE(r["results"].empty());
+}
+
+TEST_F(ExplainQuestionTest, EmbeddingThresholdDropsWeakLinks) {
+  const char *model = std::getenv("SOAR_EMBEDDING_MODEL");
+  if (!model || !soar::explain::SentenceEmbedder::compiled_in()) {
+    GTEST_SKIP() << "Needs SOAR_EMBEDDING_MODEL and a build with ONNXRUNTIME.";
+  }
+  ASSERT_TRUE(agent->SetDatamap(DATAMAP));
+  std::string linker = std::string("--linker embedding --model {") + model + "} ";
+  const char *question = "How much water is in the jugs?";
+
+  nlohmann::json all = Ask(linker + "--threshold 0 " + question);
+  ASSERT_EQ(all["mappings"].size(), 5u) << "at 0, the five best as before";
+  double lowest = all["mappings"].back()["score"].get<double>();
+  double highest = all["mappings"].front()["score"].get<double>();
+  ASSERT_LT(lowest, highest);
+
+  nlohmann::json some = Ask(linker + "--threshold " + std::to_string(highest) + " " + question);
+  ASSERT_FALSE(some["mappings"].empty()) << "a link at the threshold stays";
+  EXPECT_LT(some["mappings"].size(), all["mappings"].size());
+  for (const auto &m : some["mappings"]) {
+    EXPECT_GE(m["score"].get<double>(), highest);
+  }
+
+  /* Nothing reaches it: no links and no evidence from them, only the context */
+  nlohmann::json none = Ask(linker + "--threshold 1 Is the cat around?");
+  EXPECT_TRUE(none["mappings"].empty());
+  EXPECT_TRUE(none["query"].empty());
+  EXPECT_TRUE(none["rule_mappings"].empty());
+  EXPECT_TRUE(none["smem_mappings"].empty());
+  for (const auto &e : none["results"]) {
+    EXPECT_EQ(e["via"], "context") << e.dump();
+  }
+}
+
+TEST_F(ExplainQuestionTest, EachLinkerHasItsOwnDefaultThreshold) {
+  ASSERT_LT(soar::explain::DEFAULT_THRESHOLD_EMBEDDING, 1.0);
+  ASSERT_EQ(soar::explain::DEFAULT_THRESHOLD_LEXICAL, 0.7);
+  ASSERT_TRUE(agent->SetDatamap(DATAMAP));
+  /* An explicit threshold wins over the default */
+  nlohmann::json at_default = Ask("How much water is in the jugs?");
+  EXPECT_FALSE(at_default["mappings"].empty());
+  nlohmann::json strict = Ask("--threshold 1 How much watr is in the jugz?");
+  EXPECT_TRUE(strict["mappings"].empty());
 }
 
 } // namespace

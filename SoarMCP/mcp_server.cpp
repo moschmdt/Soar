@@ -267,8 +267,11 @@ json Server::ask(const std::string &question) {
   }
 
   std::ostringstream cmd;
-  cmd << "explain question --json --threshold " << config.threshold
-      << " --scope " << (config.all_states ? "all" : "top") << " --linker "
+  cmd << "explain question --json";
+  if (config.threshold >= 0) {
+    cmd << " --threshold " << config.threshold;
+  }
+  cmd << " --scope " << (config.all_states ? "all" : "top") << " --linker "
       << config.linker << " --span " << config.span_words;
   if (config.top_k > 0) {
     cmd << " --top-k " << config.top_k;

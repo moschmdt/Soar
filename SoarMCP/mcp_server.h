@@ -43,7 +43,7 @@ namespace mcp {
 struct Config {
   std::string datamap_language = "en";
   bool translate = false; /* language bridge: translate first */
-  double threshold = 0.7; /* alignment threshold of the matcher */
+  double threshold = -1; /* minimum score of a link; below 0: the linker's default */
   int top_k = 0; /* 0: the linker's default */
   bool all_states = false;
   std::string linker = "lexical"; /* or "embedding" (needs model_dir) */

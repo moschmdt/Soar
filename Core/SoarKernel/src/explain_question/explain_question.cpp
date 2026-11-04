@@ -1200,8 +1200,8 @@ std::map<std::string, Document> datamap_documents(const Datamap &datamap) {
    Targets with the same rounded score are ordered by path. */
 std::vector<Mapping> match_embedding(SentenceEmbedder &embedder,
                                      const std::vector<std::string> &spans,
-                                     const Datamap &datamap, int top_k,
-                                     std::string &error) {
+                                     const Datamap &datamap, double threshold,
+                                     int top_k, std::string &error) {
   std::vector<Mapping> mappings;
   if (spans.empty()) {
     return mappings;
@@ -1247,6 +1247,9 @@ std::vector<Mapping> match_embedding(SentenceEmbedder &embedder,
   for (size_t i = 0; i < ranked.size() && static_cast<int>(i) < top_k; i++) {
     const auto &tg = ranked[i].first;
     const Candidate &c = ranked[i].second;
+    if (c.score < threshold) {
+      break;
+    }
     mappings.push_back({c.span,
                         c.doc,
                         c.score,
@@ -1332,6 +1335,9 @@ json rule_evidence_embedding(agent *thisAgent, SentenceEmbedder &embedder,
                    });
   for (size_t i = 0;
        i < scored.size() && static_cast<int>(i) < options.rule_top_k; i++) {
+    if (scored[i].score < options.threshold) {
+      break;
+    }
     json names = json::array();
     for (const production *p : by_document[docs[scored[i].doc]]) {
       names.push_back(rule_name(p));
@@ -1706,7 +1712,7 @@ json semantic_evidence(agent *thisAgent, SentenceEmbedder *embedder,
        i < ltis.size() && static_cast<int>(i) < options.memory_top_k; i++) {
     const Lti &l = ltis[i];
     double score = round4(l.score);
-    if (!embedder && score < options.threshold) {
+    if (score < options.threshold) {
       break;
     }
     for (const auto &a : l.augmentations) {
@@ -1925,7 +1931,13 @@ std::string describe(const json &e) {
 /* ---------- The whole retrieval ---------- */
 
 json retrieve(agent *thisAgent, const std::string &question,
-              const std::string &datamap_json, const Options &options) {
+              const std::string &datamap_json, const Options &requested) {
+  Options options = requested;
+  if (options.threshold < 0) {
+    options.threshold = options.linker == "embedding"
+                            ? DEFAULT_THRESHOLD_EMBEDDING
+                            : DEFAULT_THRESHOLD_LEXICAL;
+  }
   Datamap datamap;
   std::string error;
   if (!datamap.parse(datamap_json, options.max_depth, error)) {
@@ -1957,7 +1969,7 @@ json retrieve(agent *thisAgent, const std::string &question,
     }
     concepts = question_words(question);
     spans = word_spans(concepts, std::max(1, options.span_words));
-    mappings = match_embedding(*embedder, spans, datamap,
+    mappings = match_embedding(*embedder, spans, datamap, options.threshold,
                                options.top_k > 0 ? options.top_k : 5, error);
     if (!error.empty()) {
       return json{{"error", error}};

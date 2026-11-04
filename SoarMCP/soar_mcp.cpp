@@ -24,7 +24,7 @@ const char *const USAGE =
     "<dir>)\n"
     "                [--datamap <file.vsa.json>] [--datamap-language en]\n"
     "                [--bridge none|translate]\n"
-    "                [--threshold 0.7] [--top-k n] [--scope top|all]\n"
+    "                [--threshold x] [--top-k n] [--scope top|all]\n"
     "                [--linker lexical|embedding] [--model <dir>] [--span 3]\n"
     "\n"
     "  --connect     use the agent of a running kernel (soar -l, soar_ros)\n"
