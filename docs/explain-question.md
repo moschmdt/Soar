@@ -119,12 +119,8 @@ It offers one read-only tool, `ask_agent(question)`:
 
 1. It detects the question's language. With `--bridge translate`, if that language differs from the datamap's (`--datamap-language`, default `en`) and the client supports **sampling**, it asks the client's LLM for a translation.
 2. It runs `explain question --json` in the kernel.
-3. It classifies the question and computes its risk. With `--questions <file>` it learns the categories from a labelled question set: a `;`-separated CSV with the columns `Question`, `Group` (the category, several separated by commas) and `Q_Importance` (1–5). A question gets the category of its 7 most similar questions. A category's criticality is its mean importance mapped to [0, 1]; `--criticality <file.json>` replaces it with expert ratings. Without either, every question counts as fully critical.
 
-   The risk is the criticality times the matching uncertainty `1 - p`, in the worst case (the least certain mapping) and on average. A question without any mapping has the full criticality as its risk.
-4. If the worst-case risk reaches `--risk-threshold` (default 0.5) and the client supports **elicitation**, it asks the user which of the matched paths was meant. Only the chosen path's WMEs and their provenance are kept; a declined or cancelled request keeps none of them. Operator, rule and context evidence does not depend on the choice and stays.
-
-The tool result holds `question`, `language`, `translated`, `question_en`, `concepts`, `category`, `category_confidence`, `criticality`, `risk` (`worst`, `average`), `mappings`, `rule_mappings`, `query`, `decision_log`, `results` and `elicitation`. It comes as structured content, and as the same JSON in a text block for clients without structured content support.
+The tool result holds `question`, `language`, `translated`, `question_en`, `concepts`, `mappings`, `rule_mappings`, `query`, `decision_log` and `results`. It comes as structured content, and as the same JSON in a text block for clients without structured content support.
 
 The server needs no LLM of its own and never runs the agent. It sends nothing to the kernel except `explain question`. In `--connect` mode the question runs whenever the kernel processes the request; that can be between two phases of a running agent.
 
@@ -132,7 +128,7 @@ The server needs no LLM of its own and never runs the agent. It sends nothing to
 
 - The lexical matching compares words. A question whose words do not appear in the datamap ("What are you trying to achieve?" for `^desired`) finds nothing. Datamap comments are matched, so describing an attribute in its comment widens what it is found by.
 - The lexical linker's stopword lists and inflection endings cover English and German. Other languages are matched without stopwords. The embedding linker has no such lists.
-- The embedding linker always returns its `top-k` targets, however low their scores. A question about something the agent does not have still gets five paths. The scores (0.5 to 0.7 for weak matches, above 0.9 for clear ones) are not probabilities; do not use them as the alignment of a risk score without calibration.
+- The embedding linker always returns its `top-k` targets, however low their scores. A question about something the agent does not have still gets five paths. The scores (0.5 to 0.7 for weak matches, above 0.9 for clear ones) are not probabilities.
 - The embedding model is a 2.3 GB file and about 1.2 GB of memory. A quantized model or a smaller one would need its own evaluation.
 - Decisions are only known while operators are tracked (`explain track-operator --all`).
 - The context makes the result large: on the explainable-soar-agents test agents about 150 elements, roughly 20,000 characters of JSON, per question. It is what lets questions without a matching word ("Why haven't you started yet?") be answered, so `--wm-only` is the way to compare without it.

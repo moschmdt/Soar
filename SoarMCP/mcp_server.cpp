@@ -5,15 +5,14 @@
 
 #include "mcp_server.h"
 
+#include "explain_question.h"
 #include "sml_Client.h"
 
 #include <algorithm>
-#include <cmath>
 #include <cstring>
 #include <iterator>
 #include <sstream>
 #include <stdexcept>
-#include <tuple>
 
 namespace soar {
 namespace mcp {
@@ -24,15 +23,12 @@ using json = nlohmann::json;
 
 const char *const PROTOCOL_VERSIONS[] = {"2025-06-18", "2025-03-26",
                                          "2024-11-05"};
-const char *const NONE_OF_THESE = "none of these";
 
 struct RpcError : std::runtime_error {
   int code;
   RpcError(int code, const std::string &message)
       : std::runtime_error(message), code(code) {}
 };
-
-double round4(double x) { return std::round(x * 10000.0) / 10000.0; }
 
 std::string trim(const std::string &s) {
   size_t b = s.find_first_not_of(" \t\r\n");
@@ -44,17 +40,6 @@ std::string language_name(const std::string &code) {
   return code == "en" ? "English" : code == "de" ? "German" : code;
 }
 
-std::string path_label(const json &query_path) {
-  std::string label;
-  for (const auto &a : query_path["path"]) {
-    label += (label.empty() ? "" : ".") + a.get<std::string>();
-  }
-  if (!query_path["value"].is_null()) {
-    label += " = " + query_path["value"].get<std::string>();
-  }
-  return label;
-}
-
 json tool_definition() {
   return {
       {"name", "ask_agent"},
@@ -63,8 +48,8 @@ json tool_definition() {
        "Answers a question about the Soar agent's current state from its "
        "working memory, its decision log and its rules. Pass the user's "
        "question word for word; do not rephrase or translate it. Returns the "
-       "datamap terms and rule names the question matched, a risk score, and "
-       "the evidence: WMEs along the matched paths, decisions, candidates, "
+       "datamap terms and rule names the question matched, and the evidence: "
+       "WMEs along the matched paths, decisions, candidates, "
        "preferences, rules and firing counts of the operators it names, and "
        "the agent's current deliberation (goal stack, goal, latest "
        "decisions, statistics). Each element says how it was found (via) "
@@ -106,9 +91,9 @@ std::string cli_words(const std::string &text) {
   return out;
 }
 
-Server::Server(sml::Agent *agent, const QuestionClassifier *classifier,
-               Config config, std::istream &in, std::ostream &out)
-    : agent(agent), classifier(classifier), config(config), in(in), out(out) {}
+Server::Server(sml::Agent *agent, Config config, std::istream &in,
+               std::ostream &out)
+    : agent(agent), config(config), in(in), out(out) {}
 
 bool Server::read(json &message) {
   if (!pending.empty()) {
@@ -167,7 +152,6 @@ json Server::call(const std::string &method, const json &params) {
   if (method == "initialize") {
     json caps = params.value("capabilities", json::object());
     can_sample = caps.contains("sampling");
-    can_elicit = caps.contains("elicitation");
     std::string version = params.value("protocolVersion", "");
     if (std::find(std::begin(PROTOCOL_VERSIONS), std::end(PROTOCOL_VERSIONS),
                   version) == std::end(PROTOCOL_VERSIONS)) {
@@ -272,56 +256,6 @@ std::string Server::translate(const std::string &question,
   return trim(result["content"].value("text", ""));
 }
 
-json Server::confirm(const json &retrieval, double risk) {
-  json options = json::array();
-  for (const auto &q : retrieval["query"]) {
-    options.push_back(path_label(q));
-  }
-  options.push_back(NONE_OF_THESE);
-  std::ostringstream message;
-  message << "The question \"" << retrieval["question"].get<std::string>()
-          << "\" matched these parts of the agent's memory, with a risk of "
-          << risk << ". Which one did you mean?";
-  json params = {{"message", message.str()},
-                 {"requestedSchema",
-                  {{"type", "object"},
-                   {"properties",
-                    {{"path",
-                      {{"type", "string"},
-                       {"title", "Datamap path"},
-                       {"enum", options}}}}},
-                   {"required", {"path"}}}}};
-  json answer = request("elicitation/create", params);
-
-  json elicitation = {{"action", answer.value("action", "cancel")}};
-  json chosen_path = nullptr;
-  if (elicitation["action"] == "accept" && answer.contains("content") &&
-      answer["content"].contains("path")) {
-    std::string chosen = answer["content"]["path"].get<std::string>();
-    elicitation["path"] = chosen;
-    for (const auto &q : retrieval["query"]) {
-      if (path_label(q) == chosen) {
-        chosen_path = q["path"];
-      }
-    }
-  }
-  /* The question is about the chosen path: other path WMEs and their
-     provenance go. Declined, cancelled or none of these: no path WMEs.
-     Operator, rule and context evidence does not depend on the choice. */
-  json results = json::array();
-  for (const auto &r : retrieval["results"]) {
-    bool on_path = r["via"] == "path" || r["via"] == "provenance";
-    if (!on_path ||
-        (!chosen_path.is_null() && r.value("path", json()) == chosen_path)) {
-      results.push_back(r);
-    }
-  }
-  json confirmed = retrieval;
-  confirmed["results"] = results;
-  confirmed["elicitation"] = elicitation;
-  return confirmed;
-}
-
 json Server::ask(const std::string &question) {
   std::string language = soar::explain::detect_language(question);
   std::string question_en = question;
@@ -353,53 +287,16 @@ json Server::ask(const std::string &question) {
   if (retrieval.is_discarded()) {
     throw std::runtime_error("explain question returned no JSON: " + output);
   }
-  retrieval["question"] = question;
-
-  std::string category;
-  double confidence = 0.0;
-  if (classifier && !classifier->empty()) {
-    std::tie(category, confidence) = classifier->classify(question_en);
-  }
-  double criticality = classifier ? classifier->criticality(category) : 1.0;
-
-  /* risk grows with the criticality and the matching uncertainty 1 - p */
-  double worst = criticality;
-  double average = criticality;
-  if (!retrieval["mappings"].empty()) {
-    double min_score = 1.0;
-    double sum = 0.0;
-    for (const auto &m : retrieval["mappings"]) {
-      min_score = std::min(min_score, m["score"].get<double>());
-      sum += m["score"].get<double>();
-    }
-    worst = criticality * (1.0 - min_score);
-    average = criticality * (1.0 - sum / retrieval["mappings"].size());
-  }
-  worst = round4(worst);
-  average = round4(average);
-
-  json elicitation = nullptr;
-  if (can_elicit && worst >= config.risk_threshold &&
-      !retrieval["query"].empty()) {
-    retrieval = confirm(retrieval, worst);
-    elicitation = retrieval["elicitation"];
-  }
-
   return {{"question", question},
           {"language", language},
           {"translated", translated},
           {"question_en", question_en},
           {"concepts", retrieval["concepts"]},
-          {"category", category.empty() ? json(nullptr) : json(category)},
-          {"category_confidence", round4(confidence)},
-          {"criticality", round4(criticality)},
-          {"risk", {{"worst", worst}, {"average", average}}},
           {"mappings", retrieval["mappings"]},
           {"rule_mappings", retrieval["rule_mappings"]},
           {"query", retrieval["query"]},
           {"decision_log", retrieval["decision_log"]},
-          {"results", retrieval["results"]},
-          {"elicitation", elicitation}};
+          {"results", retrieval["results"]}};
 }
 
 } // namespace mcp

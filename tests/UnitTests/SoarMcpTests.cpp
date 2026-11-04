@@ -1,12 +1,11 @@
 #include <gtest/gtest.h>
 
 #include "mcp_server.h"
-#include "question_classifier.h"
 #include "sml_Client.h"
 
-#include <cstdio>
-#include <fstream>
 #include <sstream>
+#include <string>
+#include <vector>
 
 namespace {
 
@@ -46,13 +45,12 @@ protected:
 
   /* Feeds the client messages to a server and returns what it sent */
   std::vector<json> Serve(const std::vector<json> &messages,
-                          soar::mcp::Config config = {},
-                          const soar::mcp::QuestionClassifier *c = nullptr) {
+                          soar::mcp::Config config = {}) {
     std::stringstream in, out;
     for (const auto &m : messages) {
       in << m.dump() << "\n";
     }
-    soar::mcp::Server server(agent, c, config, in, out);
+    soar::mcp::Server server(agent, config, in, out);
     server.run();
     std::vector<json> sent;
     std::string line;
@@ -108,22 +106,18 @@ TEST_F(SoarMcpTest, InitializeAndListTools) {
   EXPECT_EQ(tools[0]["annotations"]["readOnlyHint"], true);
 }
 
-TEST_F(SoarMcpTest, AskReturnsWmesAndRisk) {
+TEST_F(SoarMcpTest, AskReturnsWmes) {
   auto sent = Serve({Initialize(), Ask("How much water is in the jugs?")});
   const json &result = Reply(sent, 101)["result"];
   ASSERT_EQ(result["isError"], false) << result.dump();
   const json &s = result["structuredContent"];
   EXPECT_EQ(s["language"], "en");
   EXPECT_EQ(s["translated"], false);
-  EXPECT_TRUE(s["category"].is_null()) << "no classifier loaded";
-  EXPECT_EQ(s["criticality"], 1.0);
-  EXPECT_EQ(s["risk"]["worst"], 0.0) << "an exact match is certain";
   bool contents = false;
   for (const auto &w : s["results"]) {
     contents |= w["attr"] == "contents" && w["value"] == "3";
   }
   EXPECT_TRUE(contents) << s.dump();
-  EXPECT_TRUE(s["elicitation"].is_null());
 }
 
 TEST_F(SoarMcpTest, TranslatesThroughSampling) {
@@ -137,10 +131,13 @@ TEST_F(SoarMcpTest, TranslatesThroughSampling) {
         {"content",
          {{"type", "text"}, {"text", "How much water is in the jugs?"}}},
         {"model", "scripted"}}}};
+  json ping = {{"jsonrpc", "2.0"}, {"id", 7}, {"method", "ping"}};
   auto sent = Serve({Initialize({{"sampling", json::object()}}),
-                     Ask("Wie viel Wasser ist in den Krügen?"), sampled},
+                     Ask("Wie viel Wasser ist in den Krügen?"), ping, sampled},
                     config);
   ASSERT_EQ(sent[1]["method"], "sampling/createMessage");
+  EXPECT_TRUE(Reply(sent, 7).contains("result"))
+      << "pings are answered while waiting";
   const json &s = Reply(sent, 101)["result"]["structuredContent"];
   EXPECT_EQ(s["language"], "de");
   EXPECT_EQ(s["translated"], true);
@@ -155,47 +152,6 @@ TEST_F(SoarMcpTest, NoTranslationWithoutTheClientCapability) {
       Serve({Initialize(), Ask("Wie viel Wasser ist in den Krügen?")}, config);
   EXPECT_EQ(Reply(sent, 101)["result"]["structuredContent"]["translated"],
             false);
-}
-
-TEST_F(SoarMcpTest, ElicitationKeepsOnlyTheChosenPath) {
-  soar::mcp::Config config;
-  config.risk_threshold = 0.0;
-  json answer = {
-      {"jsonrpc", "2.0"},
-      {"id", 1},
-      {"result", {{"action", "accept"}, {"content", {{"path", "jug"}}}}}};
-  json ping = {{"jsonrpc", "2.0"}, {"id", 7}, {"method", "ping"}};
-  auto sent = Serve({Initialize({{"elicitation", json::object()}}),
-                     Ask("How much water is in the jugs?"), ping, answer},
-                    config);
-  ASSERT_EQ(sent[1]["method"], "elicitation/create");
-  EXPECT_TRUE(Reply(sent, 7).contains("result"))
-      << "pings are answered while waiting";
-  const json &s = Reply(sent, 101)["result"]["structuredContent"];
-  EXPECT_EQ(s["elicitation"]["action"], "accept");
-  bool any_path = false;
-  for (const auto &w : s["results"]) {
-    if (w["via"] == "path") {
-      any_path = true;
-      EXPECT_EQ(w["path"], (json{"jug"}));
-    }
-  }
-  EXPECT_TRUE(any_path);
-}
-
-TEST_F(SoarMcpTest, DeclinedElicitationReturnsNoWmes) {
-  soar::mcp::Config config;
-  config.risk_threshold = 0.0;
-  json answer = {
-      {"jsonrpc", "2.0"}, {"id", 1}, {"result", {{"action", "decline"}}}};
-  auto sent = Serve({Initialize({{"elicitation", json::object()}}),
-                     Ask("How much water is in the jugs?"), answer},
-                    config);
-  const json &s = Reply(sent, 101)["result"]["structuredContent"];
-  EXPECT_EQ(s["elicitation"]["action"], "decline");
-  for (const auto &w : s["results"]) {
-    EXPECT_NE(w["via"], "path") << "no matched path is confirmed";
-  }
 }
 
 TEST_F(SoarMcpTest, ProtocolErrors) {
@@ -213,25 +169,6 @@ TEST_F(SoarMcpTest, ProtocolErrors) {
 TEST(SoarMcpCliWords, RemovesTokenizerSpecialsAndLeadingDashes) {
   EXPECT_EQ(soar::mcp::cli_words("What's {in} the \"jug\"; --now?"),
             "What's in the jug now?");
-}
-
-TEST(SoarMcpClassifier, ReadsQuotedCsvAndVotes) {
-  std::string path = ::testing::TempDir() + "soar_mcp_questions.csv";
-  std::ofstream(path) << "Question;Group;Q_Importance\n"
-                      << "Why did you pick that cup?;why;4.0\n"
-                      << "\"Why did you stop; \"\"really\"\"?\";why;5.0\n"
-                      << "How long did it take?;time;2.0\n"
-                      << "\"When did you\nstart?\";time, why;3.0\n";
-  soar::mcp::QuestionClassifier c(2);
-  std::string error;
-  ASSERT_TRUE(c.load(path, error)) << error;
-  std::remove(path.c_str());
-  auto category = c.classify("Why did you stop moving?");
-  EXPECT_EQ(category.first, "why");
-  EXPECT_GT(category.second, 0.5);
-  EXPECT_DOUBLE_EQ(c.criticality("time"), 0.375);
-  EXPECT_DOUBLE_EQ(c.criticality("why"), (4.0 + 5.0 + 3.0) / 3 / 4 - 0.25);
-  EXPECT_DOUBLE_EQ(c.criticality("unknown"), 1.0);
 }
 
 } // namespace

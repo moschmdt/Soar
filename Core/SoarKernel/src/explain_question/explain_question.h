@@ -23,8 +23,7 @@
  *
  *  The datamap is the .vsa.json stored with the SML command set_datamap,
  *  or the file given with --datamap. Everything here is deterministic:
- *  translation, question classification and risk are left to the client
- *  (soar-mcp).
+ *  translation is left to the client (soar-mcp).
  * =======================================================================
  */
 

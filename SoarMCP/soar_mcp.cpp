@@ -9,7 +9,6 @@
    stderr; stdout carries only MCP messages. */
 
 #include "mcp_server.h"
-#include "question_classifier.h"
 
 #include "sml_Client.h"
 
@@ -24,8 +23,7 @@ const char *const USAGE =
     "Usage: soar-mcp (--connect <host:port> [--agent <name>] | --snapshot "
     "<dir>)\n"
     "                [--datamap <file.vsa.json>] [--datamap-language en]\n"
-    "                [--questions <dataset.csv>] [--criticality <file.json>]\n"
-    "                [--bridge none|translate] [--risk-threshold 0.5]\n"
+    "                [--bridge none|translate]\n"
     "                [--threshold 0.7] [--top-k n] [--scope top|all]\n"
     "                [--linker lexical|embedding] [--model <dir>] [--span 3]\n"
     "\n"
@@ -33,9 +31,6 @@ const char *const USAGE =
     "  --snapshot    start a kernel and load this Soar snapshot (needs "
     "--datamap)\n"
     "  --datamap     store this .vsa.json in the agent (SML set_datamap)\n"
-    "  --questions   labelled questions for the category classifier "
-    "(Question;Group;Q_Importance)\n"
-    "  --criticality JSON object category -> criticality in [0, 1]\n"
     "  --bridge      translate questions into the datamap language via MCP "
     "sampling\n"
     "  --linker      lexical: character trigrams of the content words "
@@ -65,8 +60,7 @@ int fail(const std::string &message) {
 } // namespace
 
 int main(int argc, char **argv) {
-  std::string connect, agent_name, snapshot, datamap_file, questions,
-      criticality_file;
+  std::string connect, agent_name, snapshot, datamap_file;
   soar::mcp::Config config;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
@@ -89,15 +83,9 @@ int main(int argc, char **argv) {
       ok = value(datamap_file);
     } else if (a == "--datamap-language") {
       ok = value(config.datamap_language);
-    } else if (a == "--questions") {
-      ok = value(questions);
-    } else if (a == "--criticality") {
-      ok = value(criticality_file);
     } else if (a == "--bridge" && value(v)) {
       ok = v == "none" || v == "translate";
       config.translate = v == "translate";
-    } else if (a == "--risk-threshold" && value(v)) {
-      config.risk_threshold = std::stod(v);
     } else if (a == "--threshold" && value(v)) {
       config.threshold = std::stod(v);
     } else if (a == "--top-k" && value(v)) {
@@ -134,24 +122,6 @@ int main(int argc, char **argv) {
   }
   if (!snapshot.empty() && datamap.empty()) {
     return fail("--snapshot needs --datamap");
-  }
-
-  soar::mcp::QuestionClassifier classifier;
-  if (!questions.empty()) {
-    std::string error;
-    if (!classifier.load(questions, error)) {
-      return fail(error);
-    }
-  }
-  if (!criticality_file.empty()) {
-    std::string text;
-    nlohmann::json table;
-    if (!read_file(criticality_file, text) ||
-        (table = nlohmann::json::parse(text, nullptr, false)).is_discarded() ||
-        !table.is_object()) {
-      return fail("cannot read the criticality table " + criticality_file);
-    }
-    classifier.set_criticality(table.get<std::map<std::string, double>>());
   }
 
   sml::Kernel *kernel = nullptr;
@@ -191,10 +161,7 @@ int main(int argc, char **argv) {
 
   std::cerr << "soar-mcp: serving agent '" << agent->GetAgentName()
             << "' on stdio\n";
-  soar::mcp::Server server(
-      agent,
-      classifier.empty() && criticality_file.empty() ? nullptr : &classifier,
-      config, std::cin, std::cout);
+  soar::mcp::Server server(agent, config, std::cin, std::cout);
   server.run();
 
   kernel->Shutdown();
