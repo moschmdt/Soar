@@ -164,9 +164,10 @@ private:
 constexpr double DEFAULT_THRESHOLD_LEXICAL = 0.7;
 /* The highest that costs neither English nor German more than 0.01 of key
    recall on the development items (docs/linking-evaluation.md in the
-   explainable-soar-agents repository). It filters little: German questions
-   score lower against an English datamap, so a higher one costs them first. */
-constexpr double DEFAULT_THRESHOLD_EMBEDDING = 0.5;
+   explainable-soar-agents repository), for the whole question. It filters
+   little: German questions score lower against an English datamap, so a
+   higher one costs them first. */
+constexpr double DEFAULT_THRESHOLD_EMBEDDING = 0.35;
 
 struct Options {
   double threshold = -1;       /* minimum score of a link. Below 0: the linker's
@@ -185,15 +186,15 @@ struct Options {
 
   /* How question and datamap are linked. "lexical" compares character
      trigrams of the question's content words (stopword lists, English and
-     German only). "embedding" compares sentence embeddings of the question's
-     word spans with documents about the datamap items and the rule names,
-     for any language the model knows (BAAI/bge-m3, see embedding_linker.h).
+     German only). "embedding" compares the sentence embedding of the whole
+     question with documents about the datamap items, the rule names and the
+     long-term identifiers, for any language the model knows (BAAI/bge-m3,
+     see embedding_linker.h).
      The embedding linker returns the top_k best datamap targets and the
      rule_top_k best rules that reach the threshold, which can be none. */
   std::string linker = "lexical";
   std::string model_dir;  /* embedding: the model directory; empty: the
                              environment variable SOAR_EMBEDDING_MODEL */
-  int span_words = 3;     /* embedding: longest word span of the question */
   int rule_top_k = 3;     /* embedding: rules to return */
 
   /* Episodic and semantic memory, read without writing to the agent. For every

@@ -114,8 +114,7 @@ public:
                          const std::string &language, double threshold,
                          int topK, bool allStates, bool wmOnly,
                          const std::string &linker,
-                         const std::string &modelDir, int spanWords,
-                         bool json);
+                         const std::string &modelDir, bool json);
   bool DoGP(const std::string &productionString);
   bool DoHelp(const std::vector<std::string> &argv);
   bool DoLearn(const LearnBitset &options);

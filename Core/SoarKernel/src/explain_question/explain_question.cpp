@@ -1101,61 +1101,6 @@ json rule_evidence(agent *thisAgent, const std::vector<std::string> &concepts,
 
 /* ---------- Embedding linker ---------- */
 
-bool embedding_word_char(uint32_t cp) {
-  if (cp < 0x80) {
-    return (cp >= 'a' && cp <= 'z') || (cp >= 'A' && cp <= 'Z') ||
-           (cp >= '0' && cp <= '9');
-  }
-  if (cp == 0xAA || cp == 0xB5 || cp == 0xBA) {
-    return true;
-  }
-  if (cp < 0xC0 || cp == 0xD7 || cp == 0xF7) {
-    return false;
-  }
-  /* general punctuation, CJK punctuation, fullwidth punctuation */
-  return !((cp >= 0x2000 && cp <= 0x206F) || (cp >= 0x3000 && cp <= 0x303F) ||
-           (cp >= 0xFF00 && cp <= 0xFF0F));
-}
-
-/* The words of a question in any language: runs of letters and digits, with
-   hyphens between them. Case and word forms are kept; no word is dropped. */
-std::vector<std::string> question_words(const std::string &question) {
-  std::vector<std::string> words;
-  std::string word;
-  std::vector<uint32_t> cps = decode_utf8(question);
-  for (size_t i = 0; i < cps.size(); i++) {
-    if (embedding_word_char(cps[i])) {
-      append_utf8(word, cps[i]);
-    } else if (cps[i] == '-' && !word.empty() && i + 1 < cps.size() &&
-               embedding_word_char(cps[i + 1])) {
-      word += '-';
-    } else if (!word.empty()) {
-      words.push_back(word);
-      word.clear();
-    }
-  }
-  if (!word.empty()) {
-    words.push_back(word);
-  }
-  return words;
-}
-
-/* All runs of 1 to max_words consecutive words */
-std::vector<std::string> word_spans(const std::vector<std::string> &words,
-                                    int max_words) {
-  std::vector<std::string> spans;
-  for (int n = 1; n <= max_words; n++) {
-    for (size_t i = 0; i + n <= words.size(); i++) {
-      std::string span = words[i];
-      for (int k = 1; k < n; k++) {
-        span += " " + words[i + k];
-      }
-      spans.push_back(span);
-    }
-  }
-  return spans;
-}
-
 std::string spaced(std::string s) {
   std::replace(s.begin(), s.end(), '-', ' ');
   return s;
@@ -1195,19 +1140,16 @@ std::map<std::string, Document> datamap_documents(const Datamap &datamap) {
   return docs;
 }
 
-/* The top_k datamap targets that the question's spans resemble most. The
-   score is the cosine of the best span and the best document of the target.
-   Targets with the same rounded score are ordered by path. */
+/* The top_k datamap targets whose documents the whole question resembles
+   most. The score is the cosine of the question and the best document of the
+   target. Targets with the same rounded score are ordered by path. */
 std::vector<Mapping> match_embedding(SentenceEmbedder &embedder,
-                                     const std::vector<std::string> &spans,
+                                     const std::string &question,
                                      const Datamap &datamap, double threshold,
                                      int top_k, std::string &error) {
   std::vector<Mapping> mappings;
-  if (spans.empty()) {
-    return mappings;
-  }
   std::map<std::string, Document> docs = datamap_documents(datamap);
-  std::vector<std::string> texts = spans;
+  std::vector<std::string> texts{question};
   for (const auto &kv : docs) {
     texts.push_back(kv.first);
   }
@@ -1217,24 +1159,16 @@ std::vector<Mapping> match_embedding(SentenceEmbedder &embedder,
   }
   struct Candidate {
     double score = -2.0;
-    std::string span, doc, kind;
+    std::string doc, kind;
   };
   std::map<std::tuple<Path, bool, std::string>, Candidate> candidates;
-  size_t d = spans.size();
+  size_t d = 1;
   for (const auto &kv : docs) {
-    double best = -2.0;
-    size_t best_span = 0;
-    for (size_t i = 0; i < spans.size(); i++) {
-      double s = dot(vectors[i], vectors[d]);
-      if (s > best) {
-        best = s;
-        best_span = i;
-      }
-    }
+    double s = round4(dot(vectors[0], vectors[d]));
     for (const auto &tg : kv.second.targets) {
       Candidate &c = candidates[tg];
-      if (round4(best) > c.score) {
-        c = {round4(best), spans[best_span], kv.first, kv.second.kind};
+      if (s > c.score) {
+        c = {s, kv.first, kv.second.kind};
       }
     }
     d++;
@@ -1250,7 +1184,7 @@ std::vector<Mapping> match_embedding(SentenceEmbedder &embedder,
     if (c.score < threshold) {
       break;
     }
-    mappings.push_back({c.span,
+    mappings.push_back({question,
                         c.doc,
                         c.score,
                         c.kind,
@@ -1284,11 +1218,11 @@ std::string rule_document(const std::string &name) {
   return doc;
 }
 
-/* The rule_top_k rule documents that the question's spans resemble most, and
+/* The rule_top_k rule documents that the whole question resembles most, and
    the rules behind them. A document that many rules share says nothing
    specific, as for the lexical linker, and is skipped. */
 json rule_evidence_embedding(agent *thisAgent, SentenceEmbedder &embedder,
-                             const std::vector<std::string> &spans,
+                             const std::string &question,
                              const Options &options, Evidence &ev,
                              std::string &error) {
   json mappings = json::array();
@@ -1296,7 +1230,7 @@ json rule_evidence_embedding(agent *thisAgent, SentenceEmbedder &embedder,
   for (const production *p : all_rules(thisAgent)) {
     by_document[rule_document(rule_name(p))].push_back(p);
   }
-  std::vector<std::string> docs, texts = spans;
+  std::vector<std::string> docs, texts{question};
   for (const auto &kv : by_document) {
     if (!kv.first.empty() &&
         static_cast<int>(kv.second.size()) <= options.max_rules_per_term) {
@@ -1304,7 +1238,7 @@ json rule_evidence_embedding(agent *thisAgent, SentenceEmbedder &embedder,
       texts.push_back(kv.first);
     }
   }
-  if (spans.empty() || docs.empty()) {
+  if (docs.empty()) {
     return mappings;
   }
   auto vectors = embedder.embed(texts, error);
@@ -1313,20 +1247,11 @@ json rule_evidence_embedding(agent *thisAgent, SentenceEmbedder &embedder,
   }
   struct Scored {
     double score;
-    size_t doc, span;
+    size_t doc;
   };
   std::vector<Scored> scored;
   for (size_t d = 0; d < docs.size(); d++) {
-    Scored best{-2.0, d, 0};
-    for (size_t i = 0; i < spans.size(); i++) {
-      double s = dot(vectors[i], vectors[spans.size() + d]);
-      if (s > best.score) {
-        best.score = s;
-        best.span = i;
-      }
-    }
-    best.score = round4(best.score);
-    scored.push_back(best);
+    scored.push_back({round4(dot(vectors[0], vectors[1 + d])), d});
   }
   std::stable_sort(scored.begin(), scored.end(),
                    [&](const Scored &a, const Scored &b) {
@@ -1343,7 +1268,7 @@ json rule_evidence_embedding(agent *thisAgent, SentenceEmbedder &embedder,
       names.push_back(rule_name(p));
       add_rule(ev, p, "rule", scored[i].score);
     }
-    mappings.push_back({{"question_term", spans[scored[i].span]},
+    mappings.push_back({{"question_term", question},
                         {"rule_term", docs[scored[i].doc]},
                         {"score", scored[i].score},
                         {"rules", names}});
@@ -1627,7 +1552,7 @@ void episode_evidence(agent *thisAgent, const std::vector<QueryPath> &query,
    The datamap does not describe them, so each is a document of its own: its
    attributes and constant values. It only reads. */
 json semantic_evidence(agent *thisAgent, SentenceEmbedder *embedder,
-                       const std::vector<std::string> &spans,
+                       const std::string &question,
                        const std::vector<std::string> &concepts,
                        const std::string &lang, const Options &options,
                        Evidence &ev, std::string &error) {
@@ -1663,10 +1588,7 @@ json semantic_evidence(agent *thisAgent, SentenceEmbedder *embedder,
     return mappings;
   }
   if (embedder) {
-    if (spans.empty()) {
-      return mappings;
-    }
-    std::vector<std::string> texts = spans;
+    std::vector<std::string> texts{question};
     for (const auto &l : ltis) {
       texts.push_back(l.document);
     }
@@ -1675,13 +1597,8 @@ json semantic_evidence(agent *thisAgent, SentenceEmbedder *embedder,
       return mappings;
     }
     for (size_t d = 0; d < ltis.size(); d++) {
-      for (size_t i = 0; i < spans.size(); i++) {
-        double s = dot(vectors[i], vectors[spans.size() + d]);
-        if (s > ltis[d].score) {
-          ltis[d].score = s;
-          ltis[d].term = spans[i];
-        }
-      }
+      ltis[d].score = dot(vectors[0], vectors[1 + d]);
+      ltis[d].term = question;
     }
   } else {
     for (auto &l : ltis) {
@@ -1950,7 +1867,7 @@ json retrieve(agent *thisAgent, const std::string &question,
   if (!embedding && options.linker != "lexical") {
     return json{{"error", "The linker is either 'lexical' or 'embedding'."}};
   }
-  std::vector<std::string> concepts, spans;
+  std::vector<std::string> concepts;
   std::vector<Mapping> mappings;
   SentenceEmbedder *embedder = nullptr;
   error.clear();
@@ -1967,9 +1884,8 @@ json retrieve(agent *thisAgent, const std::string &question,
     if (!embedder) {
       return json{{"error", error}};
     }
-    concepts = question_words(question);
-    spans = word_spans(concepts, std::max(1, options.span_words));
-    mappings = match_embedding(*embedder, spans, datamap, options.threshold,
+    concepts = {question};
+    mappings = match_embedding(*embedder, question, datamap, options.threshold,
                                options.top_k > 0 ? options.top_k : 5, error);
     if (!error.empty()) {
       return json{{"error", error}};
@@ -2024,7 +1940,7 @@ json retrieve(agent *thisAgent, const std::string &question,
     operator_evidence(thisAgent, wm, log, mappings, ev);
     if (embedding) {
       rule_mappings =
-          rule_evidence_embedding(thisAgent, *embedder, spans, options, ev, error);
+          rule_evidence_embedding(thisAgent, *embedder, question, options, ev, error);
       if (!error.empty()) {
         return json{{"error", error}};
       }
@@ -2034,7 +1950,7 @@ json retrieve(agent *thisAgent, const std::string &question,
       rule_mappings = rule_evidence(thisAgent, concepts, lang, lexical, ev);
     }
     episode_evidence(thisAgent, query, options, ev);
-    smem_mappings = semantic_evidence(thisAgent, embedder, spans, concepts, lang,
+    smem_mappings = semantic_evidence(thisAgent, embedder, question, concepts, lang,
                                       options, ev, error);
     if (!error.empty()) {
       return json{{"error", error}};

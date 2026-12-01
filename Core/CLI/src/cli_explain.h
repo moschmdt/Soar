@@ -38,7 +38,6 @@ public:
                                  {'w', "wm-only", OPTARG_NONE},
                                  {'r', "linker", OPTARG_REQUIRED},
                                  {'m', "model", OPTARG_REQUIRED},
-                                 {'n', "span", OPTARG_REQUIRED},
                                  {0, 0, OPTARG_NONE}};
 
     bool json_flag = false;
@@ -48,7 +47,7 @@ public:
     std::string datamap_file, language, scope = "top", linker = "lexical",
         model_dir;
     double threshold = -1; /* the linker's default */
-    int top_k = 0, span_words = 3;
+    int top_k = 0;
 
     for (;;) {
       if (!opt.ProcessOptions(argv, optionsData)) {
@@ -103,13 +102,6 @@ public:
         model_dir = opt.GetOptionArgument();
         question_option = true;
         break;
-      case 'n':
-        if (!from_string(span_words, opt.GetOptionArgument()) ||
-            span_words < 1) {
-          return cli.SetError("--span needs a positive integer.");
-        }
-        question_option = true;
-        break;
       case 's':
         scope = opt.GetOptionArgument();
         if (scope != "top" && scope != "all") {
@@ -138,18 +130,16 @@ public:
             "Please give the question. Usage: explain question [--json] "
             "[--datamap <file>] [--language en|de] [--threshold <x>] "
             "[--top-k <n>] [--scope top|all] [--wm-only] "
-            "[--linker lexical|embedding] [--model <dir>] [--span <n>] "
-            "<question>");
+            "[--linker lexical|embedding] [--model <dir>] <question>");
       }
       return cli.DoExplainQuestion(question, datamap_file, language, threshold,
                                    top_k, scope == "all", wm_only, linker,
-                                   model_dir, span_words, json_flag);
+                                   model_dir, json_flag);
     }
     if (question_option) {
       return cli.SetError("Options --datamap, --language, --threshold, "
-                          "--top-k, --scope, --wm-only, --linker, --model and "
-                          "--span are only valid "
-                          "with 'explain question'.");
+                          "--top-k, --scope, --wm-only, --linker and --model "
+                          "are only valid with 'explain question'.");
     }
 
     if (num_args > 1) {

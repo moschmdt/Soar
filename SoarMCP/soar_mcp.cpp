@@ -25,7 +25,7 @@ const char *const USAGE =
     "                [--datamap <file.vsa.json>] [--datamap-language en]\n"
     "                [--bridge none|translate]\n"
     "                [--threshold x] [--top-k n] [--scope top|all]\n"
-    "                [--linker lexical|embedding] [--model <dir>] [--span 3]\n"
+    "                [--linker lexical|embedding] [--model <dir>]\n"
     "\n"
     "  --connect     use the agent of a running kernel (soar -l, soar_ros)\n"
     "  --snapshot    start a kernel and load this Soar snapshot (needs "
@@ -35,8 +35,8 @@ const char *const USAGE =
     "sampling\n"
     "  --linker      lexical: character trigrams of the content words "
     "(English, German);\n"
-    "                embedding: sentence embeddings of word spans, any language "
-    "the model\n"
+    "                embedding: sentence embedding of the whole question, any "
+    "language the model\n"
     "                knows (needs --model or SOAR_EMBEDDING_MODEL and a build "
     "with ONNX Runtime)\n"
     "  --model       directory with the bge-m3 model.onnx and tokenizer.json\n";
@@ -95,8 +95,6 @@ int main(int argc, char **argv) {
       config.linker = v;
     } else if (a == "--model" && value(v)) {
       config.model_dir = v;
-    } else if (a == "--span" && value(v)) {
-      config.span_words = std::stoi(v);
     } else if (a == "--scope" && value(v)) {
       ok = v == "top" || v == "all";
       config.all_states = v == "all";

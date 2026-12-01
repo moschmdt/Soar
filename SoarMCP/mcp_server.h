@@ -48,7 +48,6 @@ struct Config {
   bool all_states = false;
   std::string linker = "lexical"; /* or "embedding" (needs model_dir) */
   std::string model_dir;
-  int span_words = 3;
 };
 
 /* Free text as command-line words: no Soar tokenizer specials, no leading

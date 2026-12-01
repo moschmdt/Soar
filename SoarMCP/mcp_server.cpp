@@ -272,7 +272,7 @@ json Server::ask(const std::string &question) {
     cmd << " --threshold " << config.threshold;
   }
   cmd << " --scope " << (config.all_states ? "all" : "top") << " --linker "
-      << config.linker << " --span " << config.span_words;
+      << config.linker;
   if (config.top_k > 0) {
     cmd << " --top-k " << config.top_k;
   }

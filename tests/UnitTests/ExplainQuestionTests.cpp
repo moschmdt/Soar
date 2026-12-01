@@ -437,8 +437,12 @@ TEST_F(ExplainQuestionTest, EmbeddingLinkerLinksAGermanQuestion) {
     EXPECT_LE(m["score"].get<double>(), 1.0);
     EXPECT_GT(m["score"].get<double>(), 0.0);
   }
-  /* the German words are not dropped as stopwords */
-  EXPECT_EQ(r["concepts"][0], "Wie");
+  /* the whole question is the one text compared, nothing is dropped */
+  const nlohmann::json question = "Wie viel Wasser ist in den Krügen?";
+  EXPECT_EQ(r["concepts"], nlohmann::json::array({question}));
+  for (const auto &m : r["mappings"]) {
+    EXPECT_EQ(m["question_term"], question);
+  }
   EXPECT_FALSE(r["results"].empty());
 }
 
