@@ -40,9 +40,7 @@ bool CommandLineInterface::DoExplainQuestion(const std::string &question,
                                              bool allStates, bool wmOnly,
                                              const std::string &linker,
                                              const std::string &modelDir,
-                                             int spanWords,
-                                             const std::string &linksFile,
-                                             bool documents, bool json) {
+                                             int spanWords, bool json) {
   agent *thisAgent = m_pAgentSML->GetSoarAgent();
 
   /* A datamap file given here replaces the stored one for later questions */
@@ -71,20 +69,6 @@ bool CommandLineInterface::DoExplainQuestion(const std::string &question,
   options.linker = linker;
   options.model_dir = modelDir;
   options.span_words = spanWords;
-  options.documents = documents;
-  /* links chosen outside the kernel, for evaluating other linkers */
-  if (!linksFile.empty()) {
-    std::ifstream in(linksFile);
-    if (!in) {
-      return SetError("Cannot read the links file '" + linksFile + "'.");
-    }
-    std::ostringstream contents;
-    contents << in.rdbuf();
-    options.links_json = contents.str();
-    if (options.links_json.empty()) {
-      return SetError("The links file '" + linksFile + "' is empty.");
-    }
-  }
   nlohmann::json result =
       soar::explain::retrieve(thisAgent, question, datamap, options);
   if (result.contains("error")) {

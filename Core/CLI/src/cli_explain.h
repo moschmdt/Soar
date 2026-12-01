@@ -39,16 +39,14 @@ public:
                                  {'r', "linker", OPTARG_REQUIRED},
                                  {'m', "model", OPTARG_REQUIRED},
                                  {'n', "span", OPTARG_REQUIRED},
-                                 {'i', "links", OPTARG_REQUIRED},
-                                 {'o', "documents", OPTARG_NONE},
                                  {0, 0, OPTARG_NONE}};
 
     bool json_flag = false;
     bool all_flag = false;
     bool question_option = false;
-    bool wm_only = false, documents = false;
+    bool wm_only = false;
     std::string datamap_file, language, scope = "top", linker = "lexical",
-        model_dir, links_file;
+        model_dir;
     double threshold = -1; /* the linker's default */
     int top_k = 0, span_words = 3;
 
@@ -112,14 +110,6 @@ public:
         }
         question_option = true;
         break;
-      case 'i':
-        links_file = opt.GetOptionArgument();
-        question_option = true;
-        break;
-      case 'o':
-        documents = true;
-        question_option = true;
-        break;
       case 's':
         scope = opt.GetOptionArgument();
         if (scope != "top" && scope != "all") {
@@ -149,17 +139,16 @@ public:
             "[--datamap <file>] [--language en|de] [--threshold <x>] "
             "[--top-k <n>] [--scope top|all] [--wm-only] "
             "[--linker lexical|embedding] [--model <dir>] [--span <n>] "
-            "[--links <file>] [--documents] <question>");
+            "<question>");
       }
       return cli.DoExplainQuestion(question, datamap_file, language, threshold,
                                    top_k, scope == "all", wm_only, linker,
-                                   model_dir, span_words, links_file,
-                                   documents, json_flag);
+                                   model_dir, span_words, json_flag);
     }
     if (question_option) {
       return cli.SetError("Options --datamap, --language, --threshold, "
-                          "--top-k, --scope, --wm-only, --linker, --model, "
-                          "--span, --links and --documents are only valid "
+                          "--top-k, --scope, --wm-only, --linker, --model and "
+                          "--span are only valid "
                           "with 'explain question'.");
     }
 

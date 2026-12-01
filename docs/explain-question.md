@@ -57,8 +57,7 @@ The model directory holds `model.onnx` with `model.onnx_data` and `tokenizer.jso
 ```text
 explain question [--json] [--datamap <file>] [--language en|de] [--threshold <x>]
                  [--top-k <n>] [--scope top|all] [--wm-only]
-                 [--linker lexical|embedding] [--model <dir>] [--span <n>]
-                 [--links <file>] [--documents] <question ...>
+                 [--linker lexical|embedding] [--model <dir>] [--span <n>] <question ...>
 ```
 
 | Option | Default | Meaning |
@@ -73,10 +72,6 @@ explain question [--json] [--datamap <file>] [--language en|de] [--threshold <x>
 | `--linker <lexical\|embedding>`, `-r` | lexical | how the question is linked to the datamap (see above) |
 | `--model <dir>`, `-m` | `$SOAR_EMBEDDING_MODEL` | embedding: the model directory |
 | `--span <n>`, `-n` | 3 | embedding: longest span of words |
-| `--links <file>`, `-i` | | use the links in this JSON file instead of linking (the linker `external`, see below) |
-| `--documents`, `-o` | off | add `documents` to the JSON result: the question's spans and every text the embedding linker compares them with |
-
-`--links` and `--documents` are for evaluating other linkers outside the kernel: a client reads the documents, scores them with any model and hands back its choice, and everything after the linking runs as for the built-in linkers. The links file is `{"targets": [{"path": [...], "value": null, "score": 0.8}], "rules": [{"document": "propose fill", "score": 0.6}], "smem": [{"lti": "@3", "score": 0.5}]}`; `question_term` and `datamap_term` are optional. The links are used as given, without threshold or top-k, in their order. A rule document or long-term identifier that does not exist links nothing. `documents` has `spans`, `datamap` (`text`, `kind`, `targets` as `[path, value]`), `rules` (`text`, `rules`; documents shared by more than 10 rules are left out, as in the linker) and `smem` (`lti`, `text`). The superproject's `test/linker_experiments.py` uses both.
 
 The datamap comes from the SML command `set_datamap` (`Agent::SetDatamap()` in ClientSML), which stores a project's `.vsa.json` in the kernel, or from `--datamap`. The rest of the line is the question. Characters the command line treats specially (`; # " | { } \`) cannot be part of it; clients replace them with spaces, which the matcher ignores anyway.
 

@@ -299,26 +299,6 @@ TEST_F(ExplainQuestionMemoryTest, SemanticMemoryFindsTheFactsInQuestion) {
   EXPECT_EQ(r["smem_mappings"][0]["question_term"], "zero");
 }
 
-TEST_F(ExplainQuestionMemoryTest, ExternalLinksReachSemanticMemory) {
-  Output("smem --set learning on");
-  Output("smem --add {(<a> ^name zero ^digit 0) (<c> ^name banana ^colour yellow)}");
-  Output("run 2");
-  nlohmann::json docs = Ask("--documents --wm-only What is yellow?")["documents"];
-  std::string banana;
-  for (const auto &d : docs["smem"]) {
-    if (d["text"].get<std::string>().find("banana") != std::string::npos) {
-      banana = d["lti"].get<std::string>();
-    }
-  }
-  ASSERT_FALSE(banana.empty()) << docs.dump();
-  std::string path = ::testing::TempDir() + "explain_question_smem_links.json";
-  std::ofstream(path) << nlohmann::json{{"smem", {{{"lti", banana}, {"score", 0.4}}}}}.dump();
-  nlohmann::json r = Ask("--links " + path + " What is yellow?");
-  std::remove(path.c_str());
-  EXPECT_TRUE(Find(r, "smem-wme", "smem", {{"attr", "colour"}, {"value", "yellow"}, {"p", 0.4}})) << r.dump();
-  EXPECT_FALSE(Find(r, "smem-wme", "smem", {{"attr", "name"}, {"value", "zero"}}));
-}
-
 TEST_F(ExplainQuestionMemoryTest, MemoriesAreLeftOutOfThePathOnlyResult) {
   Output("epmem --set learning on");
   Output("smem --set learning on");
@@ -423,65 +403,6 @@ TEST_F(ExplainQuestionTest, ScopeAllFollowsEveryState) {
   nlohmann::json top = Ask("--scope top Which jug?");
   nlohmann::json all = Ask("--scope all Which jug?");
   EXPECT_GE(all["results"].size(), top["results"].size());
-}
-
-TEST_F(ExplainQuestionTest, DocumentsAreWhatTheEmbeddingLinkerCompares) {
-  ASSERT_TRUE(agent->SetDatamap(DATAMAP));
-  nlohmann::json docs = Ask("--documents --wm-only Which jug?")["documents"];
-  EXPECT_EQ(docs["spans"], (nlohmann::json{"Which", "jug", "Which jug"}));
-  auto has = [&](const char *part, const nlohmann::json &entry) {
-    for (const auto &d : docs[part]) {
-      bool ok = true;
-      for (const auto &kv : entry.items()) {
-        ok = ok && d[kv.key()] == kv.value();
-      }
-      if (ok) {
-        return true;
-      }
-    }
-    return false;
-  };
-  EXPECT_TRUE(has("datamap", {{"text", "jug volume"},
-                              {"kind", "attribute"},
-                              {"targets", {{{"jug", "volume"}, nullptr}}}}))
-      << docs.dump();
-  EXPECT_TRUE(has("datamap", {{"text", "volume: capacity in liters"}, {"kind", "comment"}}));
-  EXPECT_TRUE(has("datamap", {{"text", "name fill"},
-                              {"kind", "value"},
-                              {"targets", {{{"operator", "name"}, "fill"}}}}));
-  EXPECT_TRUE(has("rules", {{"text", "propose fill"}, {"rules", {"propose*fill"}}}));
-  EXPECT_TRUE(docs["smem"].empty());
-}
-
-TEST_F(ExplainQuestionTest, ExternalLinksAreUsedAsTheyAre) {
-  ASSERT_TRUE(agent->SetDatamap(DATAMAP));
-  std::string path = ::testing::TempDir() + "explain_question_links.json";
-  std::ofstream(path) << R"({"targets": [{"path": ["jug", "volume"], "score": 0.25,
-                                          "question_term": "big", "datamap_term": "jug volume"}],
-                             "rules": [{"document": "propose pour", "score": 0.125},
-                                       {"document": "no such rule", "score": 0.9}]})";
-  nlohmann::json r = Ask("--links " + path + " Which jug is the big one?");
-  std::remove(path.c_str());
-  EXPECT_EQ(r["linker"], "external");
-  ASSERT_EQ(r["mappings"].size(), 1u);
-  EXPECT_EQ(r["mappings"][0]["kind"], "external");
-  EXPECT_EQ(r["mappings"][0]["question_term"], "big");
-  EXPECT_TRUE(Find(r, "wme", "path", {{"attr", "volume"}, {"value", "5"}, {"p", 0.25}})) << r.dump();
-  EXPECT_TRUE(Find(r, "wme", "path", {{"attr", "volume"}, {"value", "3"}}));
-  EXPECT_TRUE(Find(r, "rule", "rule", {{"name", "propose*pour"}, {"p", 0.125}}));
-  EXPECT_FALSE(Find(r, "rule", "rule", {{"name", "propose*fill"}}));
-  ASSERT_EQ(r["rule_mappings"].size(), 1u) << "a document that names no rule links nothing";
-}
-
-TEST_F(ExplainQuestionTest, ExternalLinksMustBeAJsonObject) {
-  ASSERT_TRUE(agent->SetDatamap(DATAMAP));
-  std::string path = ::testing::TempDir() + "explain_question_bad_links.json";
-  std::ofstream(path) << "[1, 2";
-  agent->ExecuteCommandLine(("explain question --links " + path + " Which jug?").c_str());
-  EXPECT_FALSE(agent->GetLastCommandLineResult());
-  agent->ExecuteCommandLine("explain question --links /nonexistent/links.json Which jug?");
-  EXPECT_FALSE(agent->GetLastCommandLineResult());
-  std::remove(path.c_str());
 }
 
 TEST_F(ExplainQuestionTest, RejectsAnUnknownLinker) {

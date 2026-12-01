@@ -115,7 +115,6 @@ public:
                          int topK, bool allStates, bool wmOnly,
                          const std::string &linker,
                          const std::string &modelDir, int spanWords,
-                         const std::string &linksFile, bool documents,
                          bool json);
   bool DoGP(const std::string &productionString);
   bool DoHelp(const std::vector<std::string> &argv);
