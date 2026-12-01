@@ -202,6 +202,19 @@ struct Options {
      memory_top_k long-term identifiers most like the question. 0: neither. */
   int memory_top_k = 3;
   int episodes_scanned = 1000;
+
+  /* For evaluating other linkers outside the kernel. links_json, if not
+     empty, is the linker "external": the links someone else chose, as
+     {"targets": [{"path": [...], "value": null | "...", "score": x}],
+      "rules": [{"document": "...", "score": x}],
+      "smem": [{"lti": "@N", "score": x}]}
+     (question_term and datamap_term optional). They are used as they are,
+     without threshold or top_k, and everything after the linking runs as
+     for the other linkers. documents adds "documents" to the result: the
+     question's spans and every text the embedding linker compares them
+     with (datamap, rules, semantic memory), whatever the linker. */
+  std::string links_json;
+  bool documents = false;
 };
 
 /* Runs the retrieval for one question and returns its result as JSON:

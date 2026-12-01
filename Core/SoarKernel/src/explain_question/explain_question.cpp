@@ -1623,27 +1623,22 @@ void episode_evidence(agent *thisAgent, const std::vector<QueryPath> &query,
 
 /* ---------- Semantic memory ---------- */
 
-/* The long-term identifiers the question resembles most, with what they hold.
-   The datamap does not describe them, so each is a document of its own: its
-   attributes and constant values. It only reads. */
-json semantic_evidence(agent *thisAgent, SentenceEmbedder *embedder,
-                       const std::vector<std::string> &spans,
-                       const std::vector<std::string> &concepts,
-                       const std::string &lang, const Options &options,
-                       Evidence &ev, std::string &error) {
-  json mappings = json::array();
-  if (options.memory_top_k <= 0 || !thisAgent->SMem->enabled()) {
-    return mappings;
+/* A long-term identifier as a document: its attributes and constant values */
+struct Lti {
+  std::string name, document, term;
+  std::vector<std::pair<std::string, std::string>> augmentations;
+  double score;
+};
+
+/* Every long-term identifier with a document. It only reads. */
+std::vector<Lti> lti_documents(agent *thisAgent) {
+  std::vector<Lti> ltis;
+  if (!thisAgent->SMem->enabled()) {
+    return ltis;
   }
   thisAgent->SMem->attach();
-  struct Lti {
-    std::string name, document, term;
-    std::vector<std::pair<std::string, std::string>> augmentations;
-    double score;
-  };
   std::vector<uint64_t> ids;
   thisAgent->SMem->read_lti_ids(ids);
-  std::vector<Lti> ltis;
   for (uint64_t id : ids) {
     Lti l;
     l.name = "@" + std::to_string(id);
@@ -1659,6 +1654,32 @@ json semantic_evidence(agent *thisAgent, SentenceEmbedder *embedder,
       ltis.push_back(std::move(l));
     }
   }
+  return ltis;
+}
+
+void add_lti(const Lti &l, double score, Evidence &ev) {
+  for (const auto &a : l.augmentations) {
+    ev.add({{"type", "smem-wme"},
+            {"lti", l.name},
+            {"attr", a.first},
+            {"value", a.second}},
+           "smem", score);
+  }
+}
+
+/* The long-term identifiers the question resembles most, with what they hold.
+   The datamap does not describe them, so each is a document of its own: its
+   attributes and constant values. It only reads. */
+json semantic_evidence(agent *thisAgent, SentenceEmbedder *embedder,
+                       const std::vector<std::string> &spans,
+                       const std::vector<std::string> &concepts,
+                       const std::string &lang, const Options &options,
+                       Evidence &ev, std::string &error) {
+  json mappings = json::array();
+  if (options.memory_top_k <= 0 || !thisAgent->SMem->enabled()) {
+    return mappings;
+  }
+  std::vector<Lti> ltis = lti_documents(thisAgent);
   if (ltis.empty()) {
     return mappings;
   }
@@ -1715,17 +1736,150 @@ json semantic_evidence(agent *thisAgent, SentenceEmbedder *embedder,
     if (score < options.threshold) {
       break;
     }
-    for (const auto &a : l.augmentations) {
-      ev.add({{"type", "smem-wme"},
-              {"lti", l.name},
-              {"attr", a.first},
-              {"value", a.second}},
-             "smem", score);
-    }
+    add_lti(l, score, ev);
     mappings.push_back({{"question_term", l.term},
                         {"lti", l.name},
                         {"document", l.document},
                         {"score", score}});
+  }
+  return mappings;
+}
+
+/* ---------- External links (evaluation of other linkers) ---------- */
+
+/* Rule documents with the rules behind them, as rule_evidence_embedding
+   compares them: a document of more than max_rules_per_term rules is left
+   out */
+std::map<std::string, std::vector<const production *>>
+rule_documents(agent *thisAgent, const Options &options) {
+  std::map<std::string, std::vector<const production *>> by_document, out;
+  for (const production *p : all_rules(thisAgent)) {
+    by_document[rule_document(rule_name(p))].push_back(p);
+  }
+  for (auto &kv : by_document) {
+    if (!kv.first.empty() &&
+        static_cast<int>(kv.second.size()) <= options.max_rules_per_term) {
+      out[kv.first] = std::move(kv.second);
+    }
+  }
+  return out;
+}
+
+/* Everything the embedding linker compares a question with */
+json linker_documents(agent *thisAgent, const Datamap &datamap,
+                      const std::vector<std::string> &spans,
+                      const Options &options) {
+  json docs;
+  docs["spans"] = spans;
+  docs["datamap"] = json::array();
+  for (const auto &kv : datamap_documents(datamap)) {
+    json targets = json::array();
+    for (const auto &t : kv.second.targets) {
+      targets.push_back({path_json(std::get<0>(t)),
+                         std::get<1>(t) ? json(std::get<2>(t)) : json(nullptr)});
+    }
+    docs["datamap"].push_back(
+        {{"text", kv.first}, {"kind", kv.second.kind}, {"targets", targets}});
+  }
+  docs["rules"] = json::array();
+  for (const auto &kv : rule_documents(thisAgent, options)) {
+    json names = json::array();
+    for (const production *p : kv.second) {
+      names.push_back(rule_name(p));
+    }
+    docs["rules"].push_back({{"text", kv.first}, {"rules", names}});
+  }
+  docs["smem"] = json::array();
+  if (options.memory_top_k > 0) {
+    for (const auto &l : lti_documents(thisAgent)) {
+      docs["smem"].push_back({{"lti", l.name}, {"text", l.document}});
+    }
+  }
+  return docs;
+}
+
+double link_score(const json &link) {
+  return link.contains("score") && link["score"].is_number()
+             ? link["score"].get<double>()
+             : 0.0;
+}
+
+std::string link_text(const json &link, const char *field) {
+  return link.contains(field) && link[field].is_string()
+             ? link[field].get<std::string>()
+             : std::string();
+}
+
+/* The datamap links of the external linker, in the order given */
+bool external_mappings(const json &links, std::vector<Mapping> &mappings,
+                       std::string &error) {
+  if (!links.contains("targets")) {
+    return true;
+  }
+  for (const auto &t : links["targets"]) {
+    if (!t.contains("path") || !t["path"].is_array()) {
+      error = "Every external target needs a \"path\".";
+      return false;
+    }
+    Target target{t["path"].get<Path>(), false, ""};
+    if (t.contains("value") && t["value"].is_string()) {
+      target.has_value = true;
+      target.value = t["value"].get<std::string>();
+    }
+    mappings.push_back({link_text(t, "question_term"),
+                        link_text(t, "datamap_term"), link_score(t),
+                        "external", {target}});
+  }
+  return true;
+}
+
+/* The rules of the external linker's rule documents */
+json external_rule_evidence(agent *thisAgent, const json &links,
+                            const Options &options, Evidence &ev) {
+  json mappings = json::array();
+  if (!links.contains("rules")) {
+    return mappings;
+  }
+  auto by_document = rule_documents(thisAgent, options);
+  for (const auto &r : links["rules"]) {
+    auto it = by_document.find(link_text(r, "document"));
+    if (it == by_document.end()) {
+      continue;
+    }
+    json names = json::array();
+    for (const production *p : it->second) {
+      names.push_back(rule_name(p));
+      add_rule(ev, p, "rule", link_score(r));
+    }
+    mappings.push_back({{"question_term", link_text(r, "question_term")},
+                        {"rule_term", it->first},
+                        {"score", link_score(r)},
+                        {"rules", names}});
+  }
+  return mappings;
+}
+
+/* What the external linker's long-term identifiers hold */
+json external_semantic_evidence(agent *thisAgent, const json &links,
+                                const Options &options, Evidence &ev) {
+  json mappings = json::array();
+  if (!links.contains("smem") || options.memory_top_k <= 0) {
+    return mappings;
+  }
+  std::map<std::string, Lti> ltis;
+  for (auto &l : lti_documents(thisAgent)) {
+    ltis[l.name] = std::move(l);
+  }
+  for (const auto &s : links["smem"]) {
+    auto it = ltis.find(link_text(s, "lti"));
+    if (it == ltis.end()) {
+      continue;
+    }
+    add_lti(it->second, link_score(s), ev);
+    mappings.push_back({{"question_term", link_text(s, "question_term")},
+                        {"lti", it->first},
+                        {"document", it->second.document},
+                        {"score", link_score(s)}});
   }
   return mappings;
 }
@@ -1933,10 +2087,14 @@ std::string describe(const json &e) {
 json retrieve(agent *thisAgent, const std::string &question,
               const std::string &datamap_json, const Options &requested) {
   Options options = requested;
+  const bool external = !options.links_json.empty();
+  if (external) {
+    options.linker = "external";
+  }
   if (options.threshold < 0) {
-    options.threshold = options.linker == "embedding"
-                            ? DEFAULT_THRESHOLD_EMBEDDING
-                            : DEFAULT_THRESHOLD_LEXICAL;
+    options.threshold = external                         ? 0.0
+                        : options.linker == "embedding" ? DEFAULT_THRESHOLD_EMBEDDING
+                                                        : DEFAULT_THRESHOLD_LEXICAL;
   }
   Datamap datamap;
   std::string error;
@@ -1947,14 +2105,25 @@ json retrieve(agent *thisAgent, const std::string &question,
   std::string lang =
       options.language.empty() ? detect_language(question) : options.language;
   const bool embedding = options.linker == "embedding";
-  if (!embedding && options.linker != "lexical") {
+  if (!embedding && !external && options.linker != "lexical") {
     return json{{"error", "The linker is either 'lexical' or 'embedding'."}};
   }
   std::vector<std::string> concepts, spans;
   std::vector<Mapping> mappings;
   SentenceEmbedder *embedder = nullptr;
+  json links;
   error.clear();
-  if (embedding) {
+  if (external) {
+    links = json::parse(options.links_json, nullptr, false);
+    if (links.is_discarded() || !links.is_object()) {
+      return json{{"error", "The external links are not a JSON object."}};
+    }
+    concepts = question_words(question);
+    spans = word_spans(concepts, std::max(1, options.span_words));
+    if (!external_mappings(links, mappings, error)) {
+      return json{{"error", error}};
+    }
+  } else if (embedding) {
     std::string dir = options.model_dir;
     if (dir.empty() && std::getenv("SOAR_EMBEDDING_MODEL")) {
       dir = std::getenv("SOAR_EMBEDDING_MODEL");
@@ -2022,7 +2191,9 @@ json retrieve(agent *thisAgent, const std::string &question,
     json path_items = ev.items;
     provenance_evidence(thisAgent, wm, path_items, ev);
     operator_evidence(thisAgent, wm, log, mappings, ev);
-    if (embedding) {
+    if (external) {
+      rule_mappings = external_rule_evidence(thisAgent, links, options, ev);
+    } else if (embedding) {
       rule_mappings =
           rule_evidence_embedding(thisAgent, *embedder, spans, options, ev, error);
       if (!error.empty()) {
@@ -2034,8 +2205,10 @@ json retrieve(agent *thisAgent, const std::string &question,
       rule_mappings = rule_evidence(thisAgent, concepts, lang, lexical, ev);
     }
     episode_evidence(thisAgent, query, options, ev);
-    smem_mappings = semantic_evidence(thisAgent, embedder, spans, concepts, lang,
-                                      options, ev, error);
+    smem_mappings =
+        external ? external_semantic_evidence(thisAgent, links, options, ev)
+                 : semantic_evidence(thisAgent, embedder, spans, concepts, lang,
+                                     options, ev, error);
     if (!error.empty()) {
       return json{{"error", error}};
     }
@@ -2071,6 +2244,14 @@ json retrieve(agent *thisAgent, const std::string &question,
   }
   out["decision_log"] = log.exists();
   out["results"] = ev.items;
+  if (options.documents) {
+    out["documents"] = linker_documents(
+        thisAgent, datamap,
+        spans.empty() ? word_spans(question_words(question),
+                                   std::max(1, options.span_words))
+                      : spans,
+        options);
+  }
   return out;
 }
 
