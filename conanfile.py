@@ -16,17 +16,8 @@ class soarRecipe(ConanFile):
     # Binary configuration
     settings = "os", "compiler", "build_type", "arch"
 
-    # with_onnxruntime: ONNX Runtime for embedding-based question linking
-    # (explain question). It is built from source with its dependencies, so it
-    # is off by default. Turn it on with -o "&:with_onnxruntime=True".
-    options = {"with_onnxruntime": [True, False]}
-    default_options = {
-        "with_onnxruntime": False,
-        # ONNX Runtime needs only Boost's header-only libraries (mp11)
-        "boost/*:header_only": True,
-        # date would otherwise download the tz database through libcurl
-        "date/*:tz_db": "system",
-    }
+    # ONNX Runtime (CMake option ONNXRUNTIME) is not a Conan dependency: CMake
+    # downloads Microsoft's prebuilt library from NuGet (cmake/OnnxRuntime.cmake)
 
     def layout(self):
         cmake_layout(self)
@@ -35,10 +26,7 @@ class soarRecipe(ConanFile):
         self.requires("sqlite3/3.40.0")
         self.requires("spdlog/1.17.0")
         self.requires("gtest/1.17.0")
-        # force: onnxruntime asks for nlohmann_json <3.12
-        self.requires("nlohmann_json/3.12.0", force=True)
-        if self.options.with_onnxruntime:
-            self.requires("onnxruntime/1.24.4")
+        self.requires("nlohmann_json/3.12.0")
 
     def generate(self):
         deps = CMakeDeps(self)
@@ -48,10 +36,6 @@ class soarRecipe(ConanFile):
         # otherwise cyclic imports with toolchain file CMakePresets.json will
         # occur
         tc.user_presets_path = "ConanPresets.json"
-        # The Soar presets inherit the Conan presets, so this switches the
-        # CMake option on whenever the dependency is installed
-        if self.options.with_onnxruntime:
-            tc.cache_variables["ONNXRUNTIME"] = "ON"
         tc.generate()
 
     def build(self):

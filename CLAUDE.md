@@ -19,8 +19,9 @@ pip install conan
 conan profile detect --force
 conan install . --build=missing
 conan install . --build=missing -s build_type=Debug
-conan install . --build=missing -o "&:with_onnxruntime=True"   # optional: ONNX Runtime (built from source, long)
 ```
+
+ONNX Runtime (embedding linker of `explain question`) is not a Conan dependency: configure with `-DONNXRUNTIME=ON` and `cmake/OnnxRuntime.cmake` downloads Microsoft's prebuilt library from NuGet (Linux x86_64/aarch64).
 
 Then build + install:
 
@@ -150,4 +151,4 @@ Launch kernel in listen mode: `install/bin/soar -l -p 12121` (the `-l` flag, not
 
 ## Dependencies
 
-Runtime (managed by Conan for CMake): `SQLite3`, `spdlog`, `nlohmann_json`, and optionally `onnxruntime` (Conan option `with_onnxruntime`, which turns on the CMake option `ONNXRUNTIME`). SWIG is optional for language bindings (Python, Java, JavaScript). SVS (Spatial Visual System) is disabled by default (`NO_SVS` define).
+Runtime (managed by Conan for CMake): `SQLite3`, `spdlog`, `nlohmann_json`. Optionally ONNX Runtime 1.24.4 (CMake option `ONNXRUNTIME`): `cmake/OnnxRuntime.cmake` downloads the NuGet package `Microsoft.ML.OnnxRuntime`, checks its SHA-256, and imports its shared library as `onnxruntime::onnxruntime`; `ONNXRUNTIME_URL` points it to a mirror or a local file. SWIG is optional for language bindings (Python, Java, JavaScript). SVS (Spatial Visual System) is disabled by default (`NO_SVS` define).

@@ -86,6 +86,9 @@ if(ONNXRUNTIME)
     target_compile_features(test_onnxruntime_gtest PUBLIC
         cxx_std_17
     )
+    target_compile_definitions(test_onnxruntime_gtest PRIVATE
+        SOAR_ONNXRUNTIME_VERSION="${ONNXRUNTIME_VERSION}"
+    )
 endif()
 
 add_executable(test_snapshot_gtest UnitTests/SnapshotTests.cpp)

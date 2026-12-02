@@ -16,8 +16,8 @@ find_package(nlohmann_json REQUIRED)
 option(BUILD_TESTS "Build tests" OFF)
 option(CLI "Build Soar command line interface" OFF)
 option(MCP "Build the Soar MCP server (soar-mcp)" OFF)
-# ONNX Runtime for embedding-based question linking in explain question. Conan
-# switches it on when installed with -o "&:with_onnxruntime=True".
+# ONNX Runtime for embedding-based question linking in explain question,
+# Microsoft's prebuilt library from NuGet (cmake/OnnxRuntime.cmake)
 option(ONNXRUNTIME "Link ONNX Runtime" OFF)
 option(SWIG "Build all SWIG bindings" OFF)
 option(SWIG_PYTHON "Build Python SWIG bindings" OFF)
@@ -40,6 +40,11 @@ if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
 endif()
 
 include(GNUInstallDirs)
+
+# Before the targets, because it adds the library directory to their install RPATH
+if(ONNXRUNTIME)
+  include(cmake/OnnxRuntime.cmake)
+endif()
 
 # Add your source files
 set(SOURCES
@@ -126,8 +131,7 @@ target_include_directories(${PROJECT_NAME}_lib PUBLIC
 target_link_libraries(${PROJECT_NAME}_lib PUBLIC SQLite::SQLite3 spdlog::spdlog nlohmann_json::nlohmann_json)
 
 if(ONNXRUNTIME)
-  message(STATUS "Soar: Linking ONNX Runtime")
-  find_package(onnxruntime REQUIRED)
+  message(STATUS "Soar: Linking ONNX Runtime ${ONNXRUNTIME_VERSION}")
   target_link_libraries(${PROJECT_NAME}_lib PRIVATE onnxruntime::onnxruntime)
   target_compile_definitions(${PROJECT_NAME}_lib PRIVATE SOAR_ONNXRUNTIME)
 endif()

@@ -523,8 +523,8 @@ SentenceEmbedder *SentenceEmbedder::open(const std::string &dir,
 bool SentenceEmbedder::compiled_in() { return false; }
 
 SentenceEmbedder *SentenceEmbedder::open(const std::string &, std::string &error) {
-  error = "This build of Soar has no ONNX Runtime. Install the dependencies "
-          "with the Conan option with_onnxruntime and build again.";
+  error = "This build of Soar has no ONNX Runtime. Configure it with "
+          "-DONNXRUNTIME=ON and build again.";
   return nullptr;
 }
 

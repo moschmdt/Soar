@@ -24,12 +24,13 @@ const unsigned char ADD_MODEL[] = {
 
 } // namespace
 
-/* The ONNX Runtime that Conan provides, not one found on the system */
-TEST(OnnxRuntime, IsTheConanVersion) {
-  EXPECT_EQ(std::string(Ort::GetVersionString()), "1.24.4");
+/* The ONNX Runtime that cmake/OnnxRuntime.cmake pins, not one found on the
+   system */
+TEST(OnnxRuntime, IsThePinnedVersion) {
+  EXPECT_EQ(std::string(Ort::GetVersionString()), SOAR_ONNXRUNTIME_VERSION);
 }
 
-/* The static build registers its CPU kernels, so a model runs */
+/* The library's CPU kernels are registered, so a model runs */
 TEST(OnnxRuntime, RunsAModelFromMemory) {
   Ort::Env env(ORT_LOGGING_LEVEL_WARNING, "soar-test");
   Ort::SessionOptions options;
