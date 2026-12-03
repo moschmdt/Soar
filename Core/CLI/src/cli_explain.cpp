@@ -33,14 +33,11 @@ using namespace sml;
 
 bool is_explain_id(const std::string *pStringParameter) { return false; }
 
-bool CommandLineInterface::DoExplainQuestion(const std::string &question,
-                                             const std::string &datamapFile,
-                                             const std::string &language,
-                                             double threshold, int topK,
-                                             bool allStates, bool wmOnly,
-                                             const std::string &linker,
-                                             const std::string &modelDir,
-                                             bool json) {
+bool CommandLineInterface::DoExplainQuestion(
+    const std::string &question, const std::string &datamapFile,
+    const std::string &language, double threshold, int topK, bool allStates,
+    bool wmOnly, const std::string &linker, const std::string &modelDir,
+    bool json) {
   agent *thisAgent = m_pAgentSML->GetSoarAgent();
 
   /* A datamap file given here replaces the stored one for later questions */
@@ -80,6 +77,25 @@ bool CommandLineInterface::DoExplainQuestion(const std::string &question,
   return true;
 }
 
+bool CommandLineInterface::DoExplainOperator(const std::string &name, bool json,
+                                             int64_t last, int64_t start,
+                                             int64_t stop) {
+  agent *thisAgent = m_pAgentSML->GetSoarAgent();
+  OperatorDecisionWindow window;
+  if (last >= 0) { /* a given --last counts decisions only, of any size */
+    window.last = last;
+    window.max_chars = 0;
+  }
+  window.start = start;
+  window.stop = stop;
+  if (json) {
+    thisAgent->operatorExplainer->print_decisions_json(thisAgent, name, window);
+  } else {
+    thisAgent->operatorExplainer->print_decisions(thisAgent, name, window);
+  }
+  return true;
+}
+
 bool CommandLineInterface::DoExplain(const std::string *pArg1,
                                      const std::string *pArg2, bool json) {
 
@@ -107,15 +123,10 @@ bool CommandLineInterface::DoExplain(const std::string *pArg1,
     } else if (*pArg1 == "operator") {
       if (!pArg2) {
         return SetError("Please specify the operator name to explain. Usage: "
-                        "explain operator <name> [-j|--json]");
+                        "explain operator <name> [-j|--json] [--last <n>] "
+                        "[--start <cycle>] [--stop <cycle>]");
       }
-
-      if (json) {
-        thisAgent->operatorExplainer->print_decisions_json(thisAgent, *pArg2);
-      } else {
-        thisAgent->operatorExplainer->print_decisions(thisAgent, *pArg2);
-      }
-      return true;
+      return DoExplainOperator(*pArg2, json, -1, -1, -1);
     }
 
     /* Single command argument */

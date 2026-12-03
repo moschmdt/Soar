@@ -21,7 +21,10 @@
  *  queried via the 'explain' CLI command:
  *    explain track-operator   <name>
  *    explain untrack-operator <name>
- *    explain operator         <name>
+ *    explain operator         <name> [--json] [--last <n>]
+ *                             [--start <cycle>] [--stop <cycle>]
+ *
+ *  Without --last, the decisions shown are also limited in size.
  * =======================================================================
  */
 
@@ -71,6 +74,30 @@ public:
 };
 
 /* -----------------------------------------------------------------------
+   Which recorded decisions of an operator 'explain operator' shows. The
+   output of a long run can be very large, so by default it shows only the
+   most recent ones, as many as fit a size limit, and says how to page back.
+   ----------------------------------------------------------------------- */
+struct OperatorDecisionWindow {
+  static constexpr int64_t kDefaultLast = 50;
+  /* the default size of the shown decisions, in characters of the output */
+  static constexpr int64_t kDefaultMaxChars = 40000;
+  /* the cycles before the window that the summary counts uses in */
+  static constexpr int64_t kPriorCycles = 500;
+
+  /* the most recent decisions to show, 0 for all; a window never splits a
+     cycle, so it can hold a few more when one cycle has several decisions */
+  int64_t last = kDefaultLast;
+  /* the shown decisions take at most this many characters in the requested
+     format, 0 for no limit; the most recent cycle is shown even if it alone
+     is larger. A window with a given --last has no limit. */
+  int64_t max_chars = kDefaultMaxChars;
+  /* only decisions in these cycles, both inclusive; -1 for no bound */
+  int64_t start = -1;
+  int64_t stop = -1;
+};
+
+/* -----------------------------------------------------------------------
    OperatorExplanationManager
    ----------------------------------------------------------------------- */
 class OperatorExplanationManager {
@@ -99,14 +126,20 @@ public:
                     const std::vector<std::string> &excluded);
   bool has_database() const;
   bool backup_db(const char *file_name, std::string *err);
-  /* Opens the database and fills it from the given file, only valid while it is not open yet */
+  /* Opens the database and fills it from the given file, only valid while it is
+   * not open yet */
   bool restore_db(const char *file_name);
 
-  /* Query / print */
-  void print_decisions(agent *thisAgent, const std::string &name) const;
+  /* Query / print: the decisions of one operator in the window, after a
+     summary of all its recorded decisions and how to see the others */
+  void print_decisions(
+      agent *thisAgent, const std::string &name,
+      const OperatorDecisionWindow &window = OperatorDecisionWindow()) const;
 
-  /* Query / JSON output */
-  void print_decisions_json(agent *thisAgent, const std::string &name) const;
+  /* Query / JSON output: the same, the summary as fields beside "decisions" */
+  void print_decisions_json(
+      agent *thisAgent, const std::string &name,
+      const OperatorDecisionWindow &window = OperatorDecisionWindow()) const;
 
   /* Read-only query of the recorded decisions: one JSON object per row,
      column name -> value. args are bound to the ?s in order. Empty when no

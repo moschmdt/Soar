@@ -109,6 +109,10 @@ public:
                const std::string *pVal = 0, const epmem_time_id memory_id = 0);
   bool DoExplain(const std::string *pArg = 0, const std::string *pArg2 = 0,
                  bool json = false);
+  /* explain operator: the recorded decisions of one operator in a window,
+     by default the last 50; last 0 shows all, start/stop -1 is no bound */
+  bool DoExplainOperator(const std::string &name, bool json, int64_t last,
+                         int64_t start, int64_t stop);
   bool DoExplainQuestion(const std::string &question,
                          const std::string &datamapFile,
                          const std::string &language, double threshold,

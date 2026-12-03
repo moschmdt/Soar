@@ -83,8 +83,9 @@ deleted and remain queryable.
 explain operator <name>
 ```
 
-Prints a human-readable summary of every recorded decision cycle in which
-`<name>` was either the winner or a losing candidate. For each decision you see:
+Prints the recorded decision cycles in which `<name>` was either the winner
+or a losing candidate, by default only the most recent ones (see
+[Which decisions are shown](#which-decisions-are-shown)). For each decision you see:
 
 - The decision cycle number, goal level, and state ID
 - Whether the operator won or an impasse occurred
@@ -94,8 +95,12 @@ Prints a human-readable summary of every recorded decision cycle in which
   not-best, …)
 - Every selection preference in the operator slot at that time: all types
   except acceptable (those are the candidates), with the value of each
-  numeric-indifferent preference. `(OSK)` marks the preferences chunking
-  backtraces through; the kernel collects those only in substates.
+  numeric-indifferent preference. Each operator is named with its identifier,
+  `pour (O4)`, as in the candidate lines, because several candidates can share
+  a name. `(OSK)` marks the preferences chunking backtraces through; the kernel
+  collects those only in substates. An elimination reason (`dominated:
+  better(op-a > op-b)`) is stored when the decision is recorded and has the
+  names only.
 
 **Example session**
 
@@ -116,6 +121,9 @@ explain operator op-a
 **Sample output**
 
 ```shell
+Operator 'op-a': 1 decision in cycle 1, selected in 1, last selected at cycle 1.
+Showing all 1 (cycle 1).
+
 === Decision at cycle 1  [level 1, state S1] ===
   WINNER: op-a (O3)  [propose*a]
 
@@ -134,11 +142,11 @@ explain operator op-a
               (S1 ^superstate nil)
 
   Selection preferences:
-    numeric-indifferent(op-c, 0.250000)  [numeric*c]
-    better(op-a, op-b)  [prefer*a*over*b]
-    numeric-indifferent(op-a, 0.500000)  [numeric*a]
-    unary-indifferent(op-b)  [propose*b]
-    unary-indifferent(op-a)  [propose*a]
+    numeric-indifferent(op-c (O1), 0.250000)  [numeric*c]
+    better(op-a (O3), op-b (O2))  [prefer*a*over*b]
+    numeric-indifferent(op-a (O3), 0.500000)  [numeric*a]
+    unary-indifferent(op-b (O2))  [propose*b]
+    unary-indifferent(op-a (O3))  [propose*a]
 ```
 
 If the operator was tracked but no decisions were recorded (e.g. the agent
@@ -158,6 +166,60 @@ No explanation data recorded yet.  Use 'explain track-operator move-north' first
 
 ---
 
+### Which decisions are shown
+
+A long run records thousands of decisions, so `explain operator` shows a
+window of them and starts with a summary of the rest:
+
+```shell
+explain operator <name> [--json] [--last <n>] [--start <cycle>] [--stop <cycle>]
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--last <n>` (`-n`) | the `n` most recent recorded decisions, whatever their size; `0` shows all |
+| `--start <cycle>` (`-b`) | only decisions from this decision cycle on |
+| `--stop <cycle>` (`-e`) | only decisions up to this decision cycle |
+
+Without `--last`, the window holds at most 50 decisions and at most 40,000
+characters of them, in the requested format (JSON is longer than text, so it
+shows fewer). A decision with many candidates takes several thousand
+characters. The most recent cycle is always shown, even if it alone is larger.
+The summary says when the size cut the window short, and the paging commands
+then have no `--last`, so the next page is limited the same way. With
+`--start` or `--stop` and no `--last`, the limit applies too.
+
+`--last` applies within `--start`/`--stop`, so `--stop <c>` pages back: it
+shows the last 50 decisions up to cycle `c`. A window never splits a cycle, so
+it can hold a few more than `n` decisions when one cycle has several (one per
+goal level). The options are only valid with `explain operator`.
+
+The summary comes first, before the decisions, and names the exact command for
+each part that is not shown:
+
+```text
+Operator 'op-a': 70 decisions in cycles 2-71, selected in 38, last selected at cycle 69.
+Showing the last 3 (cycles 69-71).
+Earlier: 67 decisions in cycles 2-68, selected in 37, last selected at cycle 68. In the 500 cycles before cycle 69: 67 decisions, selected in 37. Next: explain operator op-a --stop 68 --last 3 (--last 0 shows all)
+```
+
+With `--start` and `--stop`, it also names the decisions before and after the
+range:
+
+```text
+Operator 'op-a': 70 decisions in cycles 2-71, selected in 38, last selected at cycle 69.
+In cycles 10-12: showing the last 1 (cycle 12).
+Earlier: 2 decisions in cycles 10-11, selected in 1, last selected at cycle 10. In the 500 cycles before cycle 12: 10 decisions, selected in 7. Next: explain operator op-a --start 10 --stop 11 --last 1 (--last 0 shows all)
+Before cycle 10: 8 decisions in cycles 2-9, selected in 6, last selected at cycle 9. Show them: explain operator op-a --stop 9 --last 1
+After cycle 12: 59 decisions in cycles 13-71, selected in 31, last selected at cycle 69. Show them: explain operator op-a --start 13 --last 1
+```
+
+"Selected" counts the decisions the operator won. The 500 cycles before the
+window count all recorded decisions of the operator, also those before
+`--start`, so that a reader can tell whether to page back at all.
+
+---
+
 ### JSON output
 
 Append `--json` (short form: `-j`) to get machine-readable output:
@@ -168,7 +230,17 @@ explain operator <name> -j
 ```
 
 The JSON object always has a `decisions` array. When data is present each
-element describes one decision cycle. For the session above:
+element describes one decision cycle. Beside it, `operator` names the
+operator and the summary has the same parts as in the text form:
+
+| Field | Content |
+| --- | --- |
+| `recorded` | all recorded decisions: `decisions`, `selected`, `first_cycle`, `last_cycle`, `last_selected_cycle` |
+| `window` | `last`, `max_chars` (null with a given `--last`), `cut_by_size`, `start`, `stop` (null without a bound), `shown`, and the `first_cycle` and `last_cycle` shown |
+| `earlier` | the decisions in the range before the shown ones, as in `recorded`, plus `prior_cycles` (500), `prior_decisions`, `prior_selected` and `next`, the command for the next page; only when there are any |
+| `before_start`, `later` | the decisions before `--start` and after `--stop`, as in `recorded`, plus `next`; only when there are any |
+
+The decisions of the session above:
 
 ```json
 {

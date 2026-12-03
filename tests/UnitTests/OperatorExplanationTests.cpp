@@ -2,6 +2,10 @@
 
 #include "sml_Client.h"
 
+#include <nlohmann/json.hpp>
+
+#include <regex>
+
 namespace {
 
 class OperatorExplanationTest : public ::testing::Test {
@@ -227,12 +231,23 @@ TEST_F(OperatorExplanationTest, RecordsAllSelectionPreferences) {
   EXPECT_EQ(result.find("\"osk\":true"), std::string::npos)
       << "Top-state preferences are never OSK: " << result;
 
+  /* The preference lines name each operator with its identifier, the same
+     one as in its candidate line */
   std::string text = agent->ExecuteCommandLine("explain operator op-a");
-  EXPECT_NE(text.find("better(op-a, op-b)  [prefer*a*over*b]"),
+  auto id_of = [&text](const std::string &name) {
+    std::smatch m;
+    std::regex candidate("\\[(WINNER|LOSER)\\] +" + name + " \\((O[0-9]+)\\)");
+    return std::regex_search(text, m, candidate) ? m[2].str() : std::string();
+  };
+  std::string a = id_of("op-a"), b = id_of("op-b"), c = id_of("op-c");
+  ASSERT_FALSE(a.empty() || b.empty() || c.empty()) << text;
+  EXPECT_NE(text.find("better(op-a (" + a + "), op-b (" + b +
+                      "))  [prefer*a*over*b]"),
             std::string::npos)
       << text;
-  EXPECT_NE(text.find("numeric-indifferent(op-c, 0.250000)  [numeric*c]"),
-            std::string::npos)
+  EXPECT_NE(
+      text.find("numeric-indifferent(op-c (" + c + "), 0.250000)  [numeric*c]"),
+      std::string::npos)
       << text;
 }
 
@@ -258,8 +273,292 @@ TEST_F(OperatorExplanationTest, FlagsOSKPreferencesInSubstate) {
       << "Expected the best preference flagged OSK: " << result;
 
   std::string text = agent->ExecuteCommandLine("explain operator sub-x");
-  EXPECT_NE(text.find("best(sub-x)  [sub*best*x]  (OSK)"), std::string::npos)
+  EXPECT_TRUE(std::regex_search(
+      text, std::regex("best\\(sub-x \\(O[0-9]+\\)\\)  \\[sub\\*best\\*x\\]  "
+                       "\\(OSK\\)")))
       << text;
+}
+
+/* The recorded conditions come from the instantiation, not from the WME it
+   matched: at the top level that WME can be gone while the proposal is still in
+   the operator slot. Here :o-support keeps both proposals after the apply rule
+   has removed the ^x they matched, which used to crash the recording. */
+TEST_F(OperatorExplanationTest,
+       RecordsConditionsOfAProposalThatOutlivesItsWME) {
+  RunOK("srand 1");
+  RunOK("explain track-operator --all");
+  RunOK("sp {propose*init (state <s> ^superstate nil -^x -^done) --> "
+        "(<s> ^operator <o> + >) (<o> ^name init)}");
+  RunOK("sp {apply*init (state <s> ^operator.name init) --> (<s> ^x before)}");
+  RunOK("sp {propose*a :o-support (state <s> ^x before) --> "
+        "(<s> ^operator <o> + =) (<o> ^name op-a)}");
+  RunOK("sp {propose*b :o-support (state <s> ^x before) --> "
+        "(<s> ^operator <o> + =) (<o> ^name op-b)}");
+  RunOK("sp {apply*remove (state <s> ^operator.name << op-a op-b >> ^x <x>) "
+        "--> (<s> ^x <x> - ^done yes ^y after)}");
+  RunOK("run 4 -d");
+
+  std::string out = agent->ExecuteCommandLine("explain operator op-a --json");
+  ASSERT_TRUE(agent->GetLastCommandLineResult()) << out;
+  nlohmann::json r = nlohmann::json::parse(out);
+  ASSERT_GE(r["decisions"].size(), 2u) << out;
+  /* the last decision comes after ^x was removed */
+  for (const nlohmann::json &c : r["decisions"].back()["candidates"]) {
+    if (c.value("name", "") != "op-a" && c.value("name", "") != "op-b") {
+      continue;
+    }
+    ASSERT_EQ(c["conditions"].size(), 1u) << out;
+    EXPECT_EQ(c["conditions"][0]["id"], "S1") << out;
+    EXPECT_EQ(c["conditions"][0]["attr"], "x") << out;
+    EXPECT_EQ(c["conditions"][0]["value"], "before") << out;
+  }
+}
+
+/* An elaboration that undoes its own condition loops until max-elaborations,
+   so the decision is made while retractions are still pending */
+TEST_F(OperatorExplanationTest, SurvivesADecisionWithPendingRetractions) {
+  RunOK("srand 1");
+  RunOK("explain track-operator --all");
+  RunOK("sp {init*count (state <s> ^superstate nil -^count) --> "
+        "(<s> ^count 0)}");
+  RunOK("sp {propose*a (state <s> ^count <c>) --> "
+        "(<s> ^operator <o> + =) (<o> ^name op-a ^count <c>)}");
+  RunOK("sp {propose*b (state <s> ^count <c>) --> "
+        "(<s> ^operator <o> + =) (<o> ^name op-b ^count <c>)}");
+  RunOK("sp {apply (state <s> ^operator <o> ^count <c>) (<o> ^count <c>) --> "
+        "(<s> ^count <c> - ^count (+ <c> 1))}");
+  RunOK("run 20 -d");
+
+  std::string out = agent->ExecuteCommandLine("explain operator op-a --json");
+  ASSERT_TRUE(agent->GetLastCommandLineResult()) << out;
+  for (const nlohmann::json &d : nlohmann::json::parse(out)["decisions"]) {
+    for (const nlohmann::json &c : d["candidates"]) {
+      for (const nlohmann::json &w : c["conditions"]) {
+        EXPECT_TRUE(w["attr"] == "count" || w["attr"] == "superstate") << out;
+      }
+    }
+  }
+}
+
+/* An agent that decides between op-a and op-b on every cycle after the
+   first, so that both are recorded 70 times in 71 cycles: a long log for the
+   window of explain operator. The counter starts through an operator. */
+static const char *kCountingRules[] = {
+    "sp {propose*init (state <s> ^superstate nil -^count) --> "
+    "(<s> ^operator <o> + !) (<o> ^name init)}",
+    "sp {apply*init (state <s> ^operator.name init) --> (<s> ^count 0)}",
+    "sp {propose*a (state <s> ^count <c>) --> "
+    "(<s> ^operator <o> + =) (<o> ^name op-a ^count <c>)}",
+    "sp {propose*b (state <s> ^count <c>) --> "
+    "(<s> ^operator <o> + =) (<o> ^name op-b ^count <c>)}",
+    "sp {apply (state <s> ^operator <o> ^count <c>) (<o> ^count <c>) --> "
+    "(<s> ^count <c> - ^count (+ <c> 1))}",
+};
+
+class OperatorWindowTest : public OperatorExplanationTest {
+protected:
+  void SetUp() override {
+    OperatorExplanationTest::SetUp();
+    RunOK("srand 1");
+    RunOK("explain track-operator --all");
+    for (const char *rule : kCountingRules) {
+      RunOK(rule);
+    }
+    RunOK("run 71 -d");
+  }
+
+  nlohmann::json Explain(const std::string &cmd) {
+    std::string out = agent->ExecuteCommandLine(cmd.c_str());
+    EXPECT_TRUE(agent->GetLastCommandLineResult()) << cmd << ": " << out;
+    return nlohmann::json::parse(out);
+  }
+};
+
+/* Test 16: by default the last 50 decisions, and how to see the earlier ones */
+TEST_F(OperatorWindowTest, ShowsTheLast50AndHowToPageBack) {
+  nlohmann::json r = Explain("explain operator op-a --json");
+  ASSERT_EQ(r["recorded"]["decisions"], 70) << r.dump();
+  ASSERT_EQ(r["decisions"].size(), 50u);
+  EXPECT_EQ(r["window"]["first_cycle"], r["decisions"][0]["cycle"]);
+  EXPECT_EQ(r["window"]["last_cycle"], r["decisions"][49]["cycle"]);
+  int64_t from = r["window"]["first_cycle"];
+
+  const nlohmann::json &earlier = r["earlier"];
+  EXPECT_EQ(earlier["decisions"], 20);
+  EXPECT_EQ(earlier["last_cycle"], from - 1);
+  EXPECT_EQ(earlier["prior_cycles"], 500);
+  EXPECT_EQ(earlier["prior_decisions"], 20) << "all within 500 cycles";
+  EXPECT_EQ(earlier["prior_selected"], earlier["selected"]);
+  EXPECT_EQ(earlier["next"], "explain operator op-a --stop " +
+                                 std::to_string(from - 1) + " --json");
+
+  /* following the hint shows the other 20, and nothing is left before them */
+  nlohmann::json back = Explain(earlier["next"]);
+  EXPECT_EQ(back["decisions"].size(), 20u);
+  EXPECT_EQ(back["decisions"][19]["cycle"], from - 1);
+  EXPECT_FALSE(back.contains("earlier")) << back.dump();
+  EXPECT_EQ(back["later"]["decisions"], 50);
+
+  /* every decision is op-a's or op-b's */
+  nlohmann::json b = Explain("explain operator op-b --json");
+  EXPECT_EQ(r["recorded"]["selected"].get<int>() +
+                b["recorded"]["selected"].get<int>(),
+            70);
+}
+
+/* Test 17: --last 0 shows all, --last n the last n */
+TEST_F(OperatorWindowTest, LastSetsTheWindow) {
+  nlohmann::json all = Explain("explain operator op-a --last 0 --json");
+  EXPECT_EQ(all["decisions"].size(), 70u);
+  EXPECT_FALSE(all.contains("earlier"));
+  nlohmann::json few = Explain("explain operator op-a --last 5 --json");
+  EXPECT_EQ(few["decisions"].size(), 5u);
+  EXPECT_EQ(few["earlier"]["decisions"], 65);
+  EXPECT_NE(few["earlier"]["next"].get<std::string>().find("--last 5"),
+            std::string::npos)
+      << "the next page keeps the window size: " << few.dump();
+}
+
+/* Test 18: --start and --stop limit the cycles; the summary names the rest */
+TEST_F(OperatorWindowTest, StartAndStopLimitTheCycles) {
+  nlohmann::json r =
+      Explain("explain operator op-a --start 10 --stop 19 --json");
+  ASSERT_EQ(r["decisions"].size(), 10u) << r.dump();
+  for (const auto &d : r["decisions"]) {
+    EXPECT_GE(d["cycle"].get<int>(), 10);
+    EXPECT_LE(d["cycle"].get<int>(), 19);
+  }
+  EXPECT_EQ(r["window"]["start"], 10);
+  EXPECT_EQ(r["window"]["stop"], 19);
+  EXPECT_EQ(r["before_start"]["last_cycle"], 9);
+  EXPECT_EQ(r["before_start"]["next"], "explain operator op-a --stop 9 --json");
+  EXPECT_EQ(r["later"]["first_cycle"], 20);
+  EXPECT_EQ(r["later"]["next"], "explain operator op-a --start 20 --json");
+  EXPECT_EQ(r["before_start"]["decisions"].get<int>() +
+                r["later"]["decisions"].get<int>() + 10,
+            70);
+}
+
+/* Test 19: the text form starts with the summary, before the decisions */
+TEST_F(OperatorWindowTest, TextStartsWithTheSummary) {
+  std::string text = agent->ExecuteCommandLine("explain operator op-a");
+  EXPECT_EQ(text.rfind("Operator 'op-a': 70 decisions in cycles ", 0), 0u)
+      << text.substr(0, 300);
+  size_t next = text.find("Next: explain operator op-a --stop ");
+  size_t first = text.find("=== Decision at cycle");
+  EXPECT_NE(next, std::string::npos) << text.substr(0, 600);
+  EXPECT_LT(next, first) << "the hint comes before the decisions";
+  EXPECT_NE(text.find("In the 500 cycles before cycle"), std::string::npos);
+  size_t count = 0;
+  for (size_t at = text.find("=== Decision at cycle"); at != std::string::npos;
+       at = text.find("=== Decision at cycle", at + 1)) {
+    count++;
+  }
+  EXPECT_EQ(count, 50u);
+
+  std::string range =
+      agent->ExecuteCommandLine("explain operator op-a --start 10 --stop 19");
+  EXPECT_NE(range.find("In cycles 10-19: showing all 10"), std::string::npos)
+      << range.substr(0, 600);
+  EXPECT_NE(range.find("Show them: explain operator op-a --stop 9"),
+            std::string::npos);
+  EXPECT_NE(range.find("Show them: explain operator op-a --start 20"),
+            std::string::npos);
+}
+
+/* Fifteen more candidates make each decision of the counting agent so large
+   that fewer than 50 fit into the default size */
+class OperatorSizeLimitTest : public OperatorWindowTest {
+protected:
+  void SetUp() override {
+    OperatorExplanationTest::SetUp();
+    RunOK("srand 1");
+    RunOK("explain track-operator --all");
+    for (const char *rule : kCountingRules) {
+      RunOK(rule);
+    }
+    for (int i = 0; i < 15; i++) {
+      std::string n = std::to_string(i);
+      RunOK(("sp {propose*extra" + n + " (state <s> ^count <c>) --> " +
+             "(<s> ^operator <o> + =) (<o> ^name op-extra" + n +
+             " ^count <c>)}")
+                .c_str());
+    }
+    RunOK("run 71 -d");
+  }
+};
+
+TEST_F(OperatorSizeLimitTest, TheDefaultWindowFitsTheSizeLimit) {
+  nlohmann::json r = Explain("explain operator op-a --json");
+  EXPECT_EQ(r["window"]["max_chars"], 40000);
+  EXPECT_EQ(r["window"]["cut_by_size"], true);
+  ASSERT_GT(r["decisions"].size(), 1u);
+  ASSERT_LT(r["decisions"].size(), 50u);
+  size_t used = 0;
+  for (const auto &d : r["decisions"]) {
+    used += d.dump().size();
+  }
+  EXPECT_LE(used, 40000u);
+  EXPECT_GT(used + r["decisions"][0].dump().size(), 38000u)
+      << "as many as fit, not fewer";
+
+  /* the next page has the same limit and continues without a gap */
+  std::string next = r["earlier"]["next"];
+  EXPECT_EQ(next.find("--last"), std::string::npos) << next;
+  nlohmann::json before = Explain(next);
+  EXPECT_EQ(before["window"]["cut_by_size"], true);
+  EXPECT_EQ(before["decisions"].back()["cycle"].get<int>(),
+            r["window"]["first_cycle"].get<int>() - 1);
+  EXPECT_EQ(before["later"]["decisions"], r["decisions"].size());
+
+  std::string text = agent->ExecuteCommandLine("explain operator op-a");
+  EXPECT_NE(text.find("as many as fit in 40000 characters"), std::string::npos)
+      << text.substr(0, 600);
+  EXPECT_LT(text.size(), 41000u);
+}
+
+TEST_F(OperatorSizeLimitTest, AGivenLastHasNoSizeLimit) {
+  nlohmann::json r = Explain("explain operator op-a --last 50 --json");
+  EXPECT_EQ(r["decisions"].size(), 50u);
+  EXPECT_TRUE(r["window"]["max_chars"].is_null());
+  EXPECT_EQ(r["window"]["cut_by_size"], false);
+  EXPECT_NE(r["earlier"]["next"].get<std::string>().find("--last 50"),
+            std::string::npos)
+      << r["earlier"].dump();
+}
+
+/* One decision among 400 candidates is larger than the limit by itself */
+TEST_F(OperatorExplanationTest, TheMostRecentDecisionIsShownEvenIfTooLarge) {
+  RunOK("srand 1");
+  RunOK("explain track-operator --all");
+  std::string items = "sp {items (state <s> ^superstate nil) --> (<s> ^item";
+  for (int i = 0; i < 400; i++) {
+    items += " " + std::to_string(i);
+  }
+  RunOK((items + ")}").c_str());
+  RunOK("sp {propose*item (state <s> ^item <i>) --> "
+        "(<s> ^operator <o> + =) (<o> ^name op-item ^item <i>)}");
+  RunOK("run 3 -d");
+
+  std::string out =
+      agent->ExecuteCommandLine("explain operator op-item --json");
+  nlohmann::json r = nlohmann::json::parse(out);
+  EXPECT_EQ(r["decisions"].size(), 1u);
+  EXPECT_GT(r["decisions"][0].dump().size(), 40000u);
+  EXPECT_EQ(r["window"]["cut_by_size"], true);
+}
+
+/* Test 20: the window's options are checked, and only explain operator takes
+ * them */
+TEST_F(OperatorExplanationTest, WindowOptionsAreChecked) {
+  agent->ExecuteCommandLine("explain operator op-a --last -1");
+  EXPECT_FALSE(agent->GetLastCommandLineResult());
+  agent->ExecuteCommandLine("explain operator op-a --start 9 --stop 3");
+  EXPECT_FALSE(agent->GetLastCommandLineResult());
+  agent->ExecuteCommandLine("explain track-operator op-a --last 5");
+  EXPECT_FALSE(agent->GetLastCommandLineResult());
+  agent->ExecuteCommandLine("explain operator op-a --last 5 --start 1");
+  EXPECT_TRUE(agent->GetLastCommandLineResult());
 }
 
 } // namespace

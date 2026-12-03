@@ -28,17 +28,14 @@ public:
 
   virtual bool Parse(std::vector<std::string> &argv) {
     cli::Options opt;
-    OptionsData optionsData[] = {{'j', "json", OPTARG_NONE},
-                                 {'a', "all", OPTARG_NONE},
-                                 {'d', "datamap", OPTARG_REQUIRED},
-                                 {'l', "language", OPTARG_REQUIRED},
-                                 {'t', "threshold", OPTARG_REQUIRED},
-                                 {'k', "top-k", OPTARG_REQUIRED},
-                                 {'s', "scope", OPTARG_REQUIRED},
-                                 {'w', "wm-only", OPTARG_NONE},
-                                 {'r', "linker", OPTARG_REQUIRED},
-                                 {'m', "model", OPTARG_REQUIRED},
-                                 {0, 0, OPTARG_NONE}};
+    OptionsData optionsData[] = {
+        {'j', "json", OPTARG_NONE},          {'a', "all", OPTARG_NONE},
+        {'d', "datamap", OPTARG_REQUIRED},   {'l', "language", OPTARG_REQUIRED},
+        {'t', "threshold", OPTARG_REQUIRED}, {'k', "top-k", OPTARG_REQUIRED},
+        {'s', "scope", OPTARG_REQUIRED},     {'w', "wm-only", OPTARG_NONE},
+        {'r', "linker", OPTARG_REQUIRED},    {'m', "model", OPTARG_REQUIRED},
+        {'n', "last", OPTARG_REQUIRED},      {'b', "start", OPTARG_REQUIRED},
+        {'e', "stop", OPTARG_REQUIRED},      {0, 0, OPTARG_NONE}};
 
     bool json_flag = false;
     bool all_flag = false;
@@ -48,6 +45,9 @@ public:
         model_dir;
     double threshold = -1; /* the linker's default */
     int top_k = 0;
+    /* explain operator: which recorded decisions to show */
+    bool window_option = false;
+    int64_t last = -1, start = -1, stop = -1; /* -1: not given */
 
     for (;;) {
       if (!opt.ProcessOptions(argv, optionsData)) {
@@ -109,7 +109,29 @@ public:
         }
         question_option = true;
         break;
+      case 'n':
+        if (!from_string(last, opt.GetOptionArgument()) || last < 0) {
+          return cli.SetError("--last needs the number of recent decisions to "
+                              "show, 0 for all.");
+        }
+        window_option = true;
+        break;
+      case 'b':
+        if (!from_string(start, opt.GetOptionArgument()) || start < 0) {
+          return cli.SetError("--start needs a decision cycle (0 or more).");
+        }
+        window_option = true;
+        break;
+      case 'e':
+        if (!from_string(stop, opt.GetOptionArgument()) || stop < 0) {
+          return cli.SetError("--stop needs a decision cycle (0 or more).");
+        }
+        window_option = true;
+        break;
       }
+    }
+    if (start >= 0 && stop >= 0 && start > stop) {
+      return cli.SetError("--start must not be after --stop.");
     }
 
     std::string arg, arg2;
@@ -147,6 +169,15 @@ public:
     }
     if (num_args > 2) {
       return cli.SetError("Too many arguments for the 'explain' command.");
+    }
+
+    /* explain operator <name>, with a window: --last, --start, --stop */
+    if (window_option && (num_args == 0 || arg != "operator")) {
+      return cli.SetError("Options --last, --start and --stop are only valid "
+                          "with 'explain operator'.");
+    }
+    if (num_args == 2 && arg == "operator") {
+      return cli.DoExplainOperator(arg2, json_flag, last, start, stop);
     }
 
     if (all_flag) {

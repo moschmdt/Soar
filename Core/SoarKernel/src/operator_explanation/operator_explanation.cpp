@@ -12,9 +12,13 @@
 #include "preference.h"
 #include "slot.h"
 #include "symbol.h"
+#include "test.h"
 #include "working_memory.h"
 
 #include <cassert>
+#include <cstdarg>
+#include <cstdio>
+#include <functional>
 #include <nlohmann/json.hpp>
 
 using json = nlohmann::json;
@@ -407,47 +411,33 @@ void OperatorExplanationManager::record_conditions(int64_t candidate_id,
     return;
   }
 
-  condition *cond = prop_pref->inst->top_of_instantiated_conditions;
-  while (cond) {
-    /* bt.wme_ is only valid for POSITIVE_CONDITION; negative conditions
-       succeeded because no WME matched, so there is nothing to record. */
-    if (cond->type == POSITIVE_CONDITION) {
-      wme *w = cond->bt.wme_;
-      if (w) {
-        std::string wid = w->id ? std::string(w->id->to_string()) : "";
-        std::string wattr = w->attr ? std::string(w->attr->to_string()) : "";
-        std::string wval = w->value ? std::string(w->value->to_string()) : "";
+  /* The symbol a field of an instantiated condition matched, from its equality
+     test. The condition holds a reference to it. */
+  auto matched = [](test t) {
+    return (t && t->eq_test)
+               ? std::string(t->eq_test->data.referent->to_string())
+               : std::string();
+  };
 
-        stmts->condition_insert->bind_int(1, candidate_id);
-        stmts->condition_insert->bind_int(2, 0);
-        stmts->condition_insert->bind_text_transient(3, wid.c_str());
-        stmts->condition_insert->bind_text_transient(4, wattr.c_str());
-        stmts->condition_insert->bind_text_transient(5, wval.c_str());
-        stmts->condition_insert->execute(soar_module::op_reinit);
-      }
+  /* Only positive conditions: a negation succeeded because no WME matched.
+     The WME itself (cond->bt.wme_) must not be read here: instantiations at
+     the top level hold no reference to it, so it can be freed or reused while
+     their preference is still in the slot. */
+  for (condition *cond = prop_pref->inst->top_of_instantiated_conditions; cond;
+       cond = cond->next) {
+    if (cond->type != POSITIVE_CONDITION) {
+      continue;
     }
-    /* CONJUNCTIVE_NEGATION_CONDITION: recurse into sub-conditions.
-       Only positive sub-conditions carry a valid bt.wme_. */
-    else if (cond->type == CONJUNCTIVE_NEGATION_CONDITION) {
-      condition *sub = cond->data.ncc.top;
-      while (sub) {
-        if (sub->type == POSITIVE_CONDITION && sub->bt.wme_) {
-          wme *w = sub->bt.wme_;
-          std::string wid = w->id ? std::string(w->id->to_string()) : "";
-          std::string wattr = w->attr ? std::string(w->attr->to_string()) : "";
-          std::string wval = w->value ? std::string(w->value->to_string()) : "";
+    std::string wid = matched(cond->data.tests.id_test);
+    std::string wattr = matched(cond->data.tests.attr_test);
+    std::string wval = matched(cond->data.tests.value_test);
 
-          stmts->condition_insert->bind_int(1, candidate_id);
-          stmts->condition_insert->bind_int(2, 1); /* negated context */
-          stmts->condition_insert->bind_text_transient(3, wid.c_str());
-          stmts->condition_insert->bind_text_transient(4, wattr.c_str());
-          stmts->condition_insert->bind_text_transient(5, wval.c_str());
-          stmts->condition_insert->execute(soar_module::op_reinit);
-        }
-        sub = sub->next;
-      }
-    }
-    cond = cond->next;
+    stmts->condition_insert->bind_int(1, candidate_id);
+    stmts->condition_insert->bind_int(2, 0);
+    stmts->condition_insert->bind_text_transient(3, wid.c_str());
+    stmts->condition_insert->bind_text_transient(4, wattr.c_str());
+    stmts->condition_insert->bind_text_transient(5, wval.c_str());
+    stmts->condition_insert->execute(soar_module::op_reinit);
   }
 }
 
@@ -664,11 +654,494 @@ void OperatorExplanationManager::record_decision(agent *thisAgent, slot *s,
 }
 
 /* -----------------------------------------------------------------------
+   The window of 'explain operator': which recorded decisions it shows, and
+   what lies outside it. The output of a long run can be very large, so it
+   shows the most recent ones and says where the others are.
+   ----------------------------------------------------------------------- */
+
+namespace {
+
+/* One recorded decision in which an operator was a candidate or the winner */
+struct DecisionRow {
+  int64_t id = 0;
+  int64_t cycle = 0;
+  int64_t level = 0;
+  std::string state_id;
+  bool has_winner = false;
+  std::string winner_name; /* empty with no winner: an impasse */
+  std::string winner_op_id;
+  std::string winner_rule;
+  std::string impasse;
+};
+
+/* A part of the recorded decisions: how many, and in how many the operator
+   was selected */
+struct DecisionCount {
+  int64_t decisions = 0;
+  int64_t selected = 0;
+  int64_t first_cycle = -1;
+  int64_t last_cycle = -1;
+  int64_t last_selected_cycle = -1;
+
+  void add(const DecisionRow &d, const std::string &name) {
+    if (decisions++ == 0) {
+      first_cycle = d.cycle;
+    }
+    last_cycle = d.cycle;
+    if (d.has_winner && d.winner_name == name) {
+      selected++;
+      last_selected_cycle = d.cycle;
+    }
+  }
+
+  json to_json() const {
+    json j = {{"decisions", decisions},
+              {"selected", selected},
+              {"first_cycle", first_cycle},
+              {"last_cycle", last_cycle}};
+    j["last_selected_cycle"] =
+        last_selected_cycle >= 0 ? json(last_selected_cycle) : json(nullptr);
+    return j;
+  }
+};
+
+struct DecisionSelection {
+  std::vector<DecisionRow> shown; /* in the order they were recorded */
+  DecisionCount all;              /* every recorded decision */
+  DecisionCount before_start;     /* before --start */
+  DecisionCount earlier;          /* within --start/--stop, before the shown */
+  DecisionCount later;            /* after --stop */
+  DecisionCount prior;      /* the kPriorCycles cycles before the shown ones */
+  bool cut_by_size = false; /* the size limit showed fewer than --last */
+};
+
+std::vector<DecisionRow> recorded_decisions(OpExpl_Statement_Container *stmts,
+                                            const std::string &name) {
+  std::vector<DecisionRow> rows;
+  soar_module::sqlite_statement *q = stmts->decision_get_by_name;
+  q->bind_text_transient(1, name.c_str());
+  q->bind_text_transient(2, name.c_str());
+  while (q->execute() == soar_module::row) {
+    DecisionRow d;
+    d.id = q->column_int(0);
+    d.cycle = q->column_int(1);
+    d.level = q->column_int(2);
+    const char *text = q->column_text(3);
+    d.state_id = text ? text : "";
+    text = q->column_text(4);
+    d.has_winner = text != nullptr;
+    d.winner_name = text ? text : "";
+    text = q->column_text(5);
+    d.winner_op_id = text ? text : "";
+    text = q->column_text(6);
+    d.winner_rule = text ? text : "";
+    text = q->column_text(7);
+    d.impasse = text ? text : "";
+    rows.push_back(std::move(d));
+  }
+  q->reinitialize();
+  return rows;
+}
+
+/* The first of the decisions range[first..] that fit into max_chars, counted
+   back from the most recent one in whole cycles. The most recent cycle always
+   fits. */
+size_t
+first_that_fits(const std::vector<const DecisionRow *> &range, size_t first,
+                int64_t max_chars,
+                const std::function<size_t(const DecisionRow &)> &size_of) {
+  size_t used = 0;
+  size_t shown_from = range.size();
+  while (shown_from > first) {
+    size_t from = shown_from - 1;
+    size_t cycle_chars = size_of(*range[from]);
+    while (from > first && range[from - 1]->cycle == range[from]->cycle) {
+      cycle_chars += size_of(*range[--from]);
+    }
+    if (used > 0 && used + cycle_chars > static_cast<size_t>(max_chars)) {
+      break;
+    }
+    used += cycle_chars;
+    shown_from = from;
+  }
+  return shown_from;
+}
+
+DecisionSelection
+select_decisions(const std::vector<DecisionRow> &rows, const std::string &name,
+                 const OperatorDecisionWindow &w,
+                 const std::function<size_t(const DecisionRow &)> &size_of) {
+  DecisionSelection sel;
+  std::vector<const DecisionRow *> range;
+  for (const DecisionRow &d : rows) {
+    sel.all.add(d, name);
+    if (w.start >= 0 && d.cycle < w.start) {
+      sel.before_start.add(d, name);
+    } else if (w.stop >= 0 && d.cycle > w.stop) {
+      sel.later.add(d, name);
+    } else {
+      range.push_back(&d);
+    }
+  }
+
+  size_t first = 0;
+  if (w.last > 0 && range.size() > static_cast<size_t>(w.last)) {
+    first = range.size() - static_cast<size_t>(w.last);
+    /* never split a cycle, so that paging back with --stop loses nothing */
+    while (first > 0 && range[first - 1]->cycle == range[first]->cycle) {
+      first--;
+    }
+  }
+  if (w.max_chars > 0) {
+    size_t fits = first_that_fits(range, first, w.max_chars, size_of);
+    sel.cut_by_size = fits > first;
+    first = fits;
+  }
+  for (size_t i = 0; i < range.size(); i++) {
+    if (i < first) {
+      sel.earlier.add(*range[i], name);
+    } else {
+      sel.shown.push_back(*range[i]);
+    }
+  }
+
+  if (!sel.shown.empty()) {
+    int64_t from = sel.shown.front().cycle;
+    for (const DecisionRow &d : rows) {
+      if (d.cycle < from &&
+          d.cycle >= from - OperatorDecisionWindow::kPriorCycles) {
+        sel.prior.add(d, name);
+      }
+    }
+  }
+  return sel;
+}
+
+/* The command that shows another part of the recorded decisions */
+std::string page_command(const std::string &name, int64_t start, int64_t stop,
+                         const OperatorDecisionWindow &w, bool as_json) {
+  std::string cmd = "explain operator " + name;
+  if (start >= 0) {
+    cmd += " --start " + std::to_string(start);
+  }
+  if (stop >= 0) {
+    cmd += " --stop " + std::to_string(stop);
+  }
+  /* a window without a size limit comes from a given --last */
+  if (w.max_chars == 0) {
+    cmd += " --last " + std::to_string(w.last);
+  }
+  if (as_json) {
+    cmd += " --json";
+  }
+  return cmd;
+}
+
+std::string cycles(const DecisionCount &c) {
+  return c.first_cycle == c.last_cycle
+             ? "cycle " + std::to_string(c.first_cycle)
+             : "cycles " + std::to_string(c.first_cycle) + "-" +
+                   std::to_string(c.last_cycle);
+}
+
+/* What an earlier, a skipped or a later part holds, in one sentence */
+std::string part_summary(const DecisionCount &c) {
+  std::string s = std::to_string(c.decisions) + " decision" +
+                  (c.decisions == 1 ? "" : "s") + " in " + cycles(c) +
+                  ", selected in " + std::to_string(c.selected);
+  if (c.last_selected_cycle >= 0) {
+    s += ", last selected at cycle " + std::to_string(c.last_selected_cycle);
+  }
+  return s;
+}
+
+/* An operator in a preference line, as in the candidate lines: "pour (O4)",
+   or the identifier alone when it has no name. Several candidates can share a
+   name, so the name alone does not say which one the preference is about. */
+std::string operator_label(const char *id, const char *name) {
+  std::string id_str = id ? id : "?";
+  if (!name || id_str == name) {
+    return id_str;
+  }
+  return std::string(name) + " (" + id_str + ")";
+}
+
+/* The summary that comes before the decisions: all recorded decisions, the
+   ones shown, and the commands for the others */
+std::string summary_text(const DecisionSelection &sel, const std::string &name,
+                         const OperatorDecisionWindow &w) {
+  std::string out = "Operator '" + name + "': " + part_summary(sel.all) + ".\n";
+  std::string range;
+  if (w.start >= 0 || w.stop >= 0) {
+    range = "In cycles " +
+            (w.start >= 0 ? std::to_string(w.start) : std::string("0")) + "-" +
+            (w.stop >= 0 ? std::to_string(w.stop) : std::string("now")) + ": ";
+  }
+  if (sel.shown.empty()) {
+    out += range.empty() ? "No decisions to show.\n"
+                         : range + "no decisions with this operator.\n";
+  } else {
+    DecisionCount shown;
+    for (const DecisionRow &d : sel.shown) {
+      shown.add(d, name);
+    }
+    std::string which = sel.earlier.decisions > 0
+                            ? "the last " + std::to_string(shown.decisions)
+                            : "all " + std::to_string(shown.decisions);
+    out += (range.empty() ? "Showing " : range + "showing ") + which + " (" +
+           cycles(shown) + ")";
+    if (sel.cut_by_size) {
+      out += ", as many as fit in " + std::to_string(w.max_chars) +
+             " characters (--last <n> sets the number)";
+    }
+    out += ".\n";
+  }
+  if (sel.earlier.decisions > 0) {
+    int64_t from = sel.shown.front().cycle;
+    out += "Earlier: " + part_summary(sel.earlier) + ". In the " +
+           std::to_string(OperatorDecisionWindow::kPriorCycles) +
+           " cycles before cycle " + std::to_string(from) + ": " +
+           std::to_string(sel.prior.decisions) + " decision" +
+           (sel.prior.decisions == 1 ? "" : "s") + ", selected in " +
+           std::to_string(sel.prior.selected) +
+           ". Next: " + page_command(name, w.start, from - 1, w, false) +
+           " (--last 0 shows all)\n";
+  }
+  if (sel.before_start.decisions > 0) {
+    out += "Before cycle " + std::to_string(w.start) + ": " +
+           part_summary(sel.before_start) +
+           ". Show them: " + page_command(name, -1, w.start - 1, w, false) +
+           "\n";
+  }
+  if (sel.later.decisions > 0) {
+    out += "After cycle " + std::to_string(w.stop) + ": " +
+           part_summary(sel.later) +
+           ". Show them: " + page_command(name, w.stop + 1, -1, w, false) +
+           "\n";
+  }
+  return out;
+}
+
+/* Appends printf-formatted text */
+__attribute__((format(printf, 2, 3))) void appendf(std::string &out,
+                                                   const char *format, ...) {
+  va_list args;
+  va_start(args, format);
+  va_list measure;
+  va_copy(measure, args);
+  int length = std::vsnprintf(nullptr, 0, format, measure);
+  va_end(measure);
+  if (length > 0) {
+    size_t end = out.size();
+    out.resize(end + length + 1);
+    std::vsnprintf(&out[end], length + 1, format, args);
+    out.resize(end + length);
+  }
+  va_end(args);
+}
+
+/* One decision in the text form of 'explain operator' */
+std::string decision_text(OpExpl_Statement_Container *stmts,
+                          const DecisionRow &d) {
+  std::string out;
+  appendf(out, "\n=== Decision at cycle %lld  [level %lld, state %s] ===\n",
+          static_cast<long long>(d.cycle), static_cast<long long>(d.level),
+          d.state_id.empty() ? "?" : d.state_id.c_str());
+
+  if (d.has_winner) {
+    appendf(out, "  WINNER: %s (%s)  [%s]\n", d.winner_name.c_str(),
+            d.winner_op_id.empty() ? "?" : d.winner_op_id.c_str(),
+            d.winner_rule.empty() ? "unknown rule" : d.winner_rule.c_str());
+  } else {
+    appendf(out, "  IMPASSE: %s\n",
+            d.impasse.empty() ? "?" : d.impasse.c_str());
+  }
+
+  /* Candidates */
+  stmts->candidate_get_by_decision->bind_int(1, d.id);
+  while (stmts->candidate_get_by_decision->execute() == soar_module::row) {
+    int64_t cand_id = stmts->candidate_get_by_decision->column_int(0);
+    const char *op_id = stmts->candidate_get_by_decision->column_text(1);
+    const char *op_nm = stmts->candidate_get_by_decision->column_text(2);
+    const char *rule_nm = stmts->candidate_get_by_decision->column_text(3);
+    int64_t is_win = stmts->candidate_get_by_decision->column_int(4);
+    const char *elim = stmts->candidate_get_by_decision->column_text(5);
+
+    if (is_win) {
+      appendf(out, "\n  [WINNER]  %s (%s)  proposed by: %s\n",
+              op_nm ? op_nm : op_id, op_id, rule_nm ? rule_nm : "?");
+    } else {
+      appendf(out, "\n  [LOSER]   %s (%s)  proposed by: %s\n",
+              op_nm ? op_nm : op_id, op_id, rule_nm ? rule_nm : "?");
+      if (elim) {
+        appendf(out, "            eliminated: %s\n", elim);
+      }
+    }
+
+    /* LHS conditions */
+    stmts->condition_get_by_candidate->bind_int(1, cand_id);
+    bool first_cond = true;
+    while (stmts->condition_get_by_candidate->execute() == soar_module::row) {
+      int64_t is_neg = stmts->condition_get_by_candidate->column_int(0);
+      const char *w_id = stmts->condition_get_by_candidate->column_text(1);
+      const char *w_attr = stmts->condition_get_by_candidate->column_text(2);
+      const char *w_val = stmts->condition_get_by_candidate->column_text(3);
+
+      if (first_cond) {
+        appendf(out, "            LHS matched:\n");
+        first_cond = false;
+      }
+      if (is_neg) {
+        appendf(out, "              -(%s ^%s %s)\n", w_id ? w_id : "?",
+                w_attr ? w_attr : "?", w_val ? w_val : "?");
+      } else {
+        appendf(out, "              (%s ^%s %s)\n", w_id ? w_id : "?",
+                w_attr ? w_attr : "?", w_val ? w_val : "?");
+      }
+    }
+    stmts->condition_get_by_candidate->reinitialize();
+  }
+  stmts->candidate_get_by_decision->reinitialize();
+
+  /* Selection preferences */
+  stmts->preference_get_by_decision->bind_int(1, d.id);
+  bool first_pref = true;
+  while (stmts->preference_get_by_decision->execute() == soar_module::row) {
+    const char *ptype = stmts->preference_get_by_decision->column_text(0);
+    const char *val_id = stmts->preference_get_by_decision->column_text(1);
+    const char *val_nm = stmts->preference_get_by_decision->column_text(2);
+    const char *ref_id = stmts->preference_get_by_decision->column_text(3);
+    const char *ref_nm = stmts->preference_get_by_decision->column_text(4);
+    const char *rule_nm = stmts->preference_get_by_decision->column_text(5);
+    bool has_numeric = stmts->preference_get_by_decision->column_type(6) !=
+                       soar_module::null_t;
+    double numeric = stmts->preference_get_by_decision->column_double(6);
+    const char *osk_mark =
+        stmts->preference_get_by_decision->column_int(7) ? "  (OSK)" : "";
+
+    if (first_pref) {
+      appendf(out, "\n  Selection preferences:\n");
+      first_pref = false;
+    }
+
+    std::string value = operator_label(val_id, val_nm);
+    if (ref_id) {
+      std::string referent = operator_label(ref_id, ref_nm);
+      appendf(out, "    %s(%s, %s)  [%s]%s\n", ptype ? ptype : "?",
+              value.c_str(), referent.c_str(), rule_nm ? rule_nm : "?",
+              osk_mark);
+    } else if (has_numeric) {
+      appendf(out, "    %s(%s, %f)  [%s]%s\n", ptype ? ptype : "?",
+              value.c_str(), numeric, rule_nm ? rule_nm : "?", osk_mark);
+    } else {
+      appendf(out, "    %s(%s)  [%s]%s\n", ptype ? ptype : "?", value.c_str(),
+              rule_nm ? rule_nm : "?", osk_mark);
+    }
+  }
+  stmts->preference_get_by_decision->reinitialize();
+  return out;
+}
+
+/* One decision in the JSON form of 'explain operator' */
+json decision_json(OpExpl_Statement_Container *stmts, const DecisionRow &d) {
+  json decision;
+  decision["cycle"] = d.cycle;
+  decision["level"] = d.level;
+  decision["state_id"] = d.state_id;
+
+  if (d.has_winner) {
+    decision["winner"] = {{"name", d.winner_name},
+                          {"op_id", d.winner_op_id},
+                          {"rule", d.winner_rule}};
+  } else {
+    decision["impasse"] = d.impasse;
+  }
+
+  /* Candidates */
+  json candidates = json::array();
+  stmts->candidate_get_by_decision->bind_int(1, d.id);
+  while (stmts->candidate_get_by_decision->execute() == soar_module::row) {
+    int64_t cand_id = stmts->candidate_get_by_decision->column_int(0);
+    const char *op_id = stmts->candidate_get_by_decision->column_text(1);
+    const char *op_nm = stmts->candidate_get_by_decision->column_text(2);
+    const char *rule_nm = stmts->candidate_get_by_decision->column_text(3);
+    int64_t is_win = stmts->candidate_get_by_decision->column_int(4);
+    const char *elim = stmts->candidate_get_by_decision->column_text(5);
+
+    json cand;
+    cand["name"] = op_nm ? op_nm : (op_id ? op_id : "");
+    cand["op_id"] = op_id ? op_id : "";
+    cand["proposal_rule"] = rule_nm ? rule_nm : "";
+    cand["is_winner"] = (is_win != 0);
+    if (!is_win && elim) {
+      cand["elimination"] = elim;
+    }
+
+    /* LHS conditions */
+    json conditions = json::array();
+    stmts->condition_get_by_candidate->bind_int(1, cand_id);
+    while (stmts->condition_get_by_candidate->execute() == soar_module::row) {
+      int64_t is_neg = stmts->condition_get_by_candidate->column_int(0);
+      const char *w_id = stmts->condition_get_by_candidate->column_text(1);
+      const char *w_attr = stmts->condition_get_by_candidate->column_text(2);
+      const char *w_val = stmts->condition_get_by_candidate->column_text(3);
+
+      conditions.push_back({{"negated", is_neg != 0},
+                            {"id", w_id ? w_id : ""},
+                            {"attr", w_attr ? w_attr : ""},
+                            {"value", w_val ? w_val : ""}});
+    }
+    stmts->condition_get_by_candidate->reinitialize();
+    cand["conditions"] = std::move(conditions);
+
+    candidates.push_back(std::move(cand));
+  }
+  stmts->candidate_get_by_decision->reinitialize();
+  decision["candidates"] = std::move(candidates);
+
+  /* Selection preferences */
+  json preferences = json::array();
+  stmts->preference_get_by_decision->bind_int(1, d.id);
+  while (stmts->preference_get_by_decision->execute() == soar_module::row) {
+    const char *ptype = stmts->preference_get_by_decision->column_text(0);
+    const char *val_id = stmts->preference_get_by_decision->column_text(1);
+    const char *val_nm = stmts->preference_get_by_decision->column_text(2);
+    const char *ref_id = stmts->preference_get_by_decision->column_text(3);
+    const char *ref_nm = stmts->preference_get_by_decision->column_text(4);
+    const char *rule_nm = stmts->preference_get_by_decision->column_text(5);
+
+    json pref;
+    pref["type"] = ptype ? ptype : "";
+    pref["value_id"] = val_id ? val_id : "";
+    pref["value_name"] = val_nm ? val_nm : "";
+    if (ref_id && ref_id[0] != '\0') {
+      pref["referent_id"] = ref_id;
+      pref["referent_name"] = ref_nm ? ref_nm : "";
+    }
+    if (stmts->preference_get_by_decision->column_type(6) !=
+        soar_module::null_t) {
+      pref["numeric_value"] =
+          stmts->preference_get_by_decision->column_double(6);
+    }
+    pref["rule"] = rule_nm ? rule_nm : "";
+    pref["osk"] = stmts->preference_get_by_decision->column_int(7) != 0;
+
+    preferences.push_back(std::move(pref));
+  }
+  stmts->preference_get_by_decision->reinitialize();
+  decision["preferences"] = std::move(preferences);
+  return decision;
+}
+
+} // namespace
+
+/* -----------------------------------------------------------------------
    print_decisions  — output for 'explain operator <name>'
    ----------------------------------------------------------------------- */
 
 void OperatorExplanationManager::print_decisions(
-    agent *thisAgent, const std::string &name) const {
+    agent *thisAgent, const std::string &name,
+    const OperatorDecisionWindow &window) const {
   if (!stmts) {
     thisAgent->outputManager->printa_sf(
         thisAgent,
@@ -678,134 +1151,25 @@ void OperatorExplanationManager::print_decisions(
     return;
   }
 
-  stmts->decision_get_by_name->bind_text_transient(1, name.c_str());
-  stmts->decision_get_by_name->bind_text_transient(2, name.c_str());
-
-  bool any = false;
-  while (stmts->decision_get_by_name->execute() == soar_module::row) {
-    any = true;
-    int64_t dec_id = stmts->decision_get_by_name->column_int(0);
-    int64_t cycle = stmts->decision_get_by_name->column_int(1);
-    int64_t goal_level = stmts->decision_get_by_name->column_int(2);
-    const char *state_id = stmts->decision_get_by_name->column_text(3);
-    const char *win_name = stmts->decision_get_by_name->column_text(4);
-    const char *win_op_id = stmts->decision_get_by_name->column_text(5);
-    const char *win_rule = stmts->decision_get_by_name->column_text(6);
-    const char *imp_type = stmts->decision_get_by_name->column_text(7);
-
-    thisAgent->outputManager->printa_sf(
-        thisAgent, "\n=== Decision at cycle %d  [level %d, state %s] ===\n",
-        cycle, goal_level, state_id ? state_id : "?");
-
-    if (win_name) {
-      thisAgent->outputManager->printa_sf(
-          thisAgent, "  WINNER: %s (%s)  [%s]\n", win_name,
-          win_op_id ? win_op_id : "?", win_rule ? win_rule : "unknown rule");
-    } else {
-      thisAgent->outputManager->printa_sf(thisAgent, "  IMPASSE: %s\n",
-                                          imp_type ? imp_type : "?");
-    }
-
-    /* Candidates */
-    stmts->candidate_get_by_decision->bind_int(1, dec_id);
-    while (stmts->candidate_get_by_decision->execute() == soar_module::row) {
-      int64_t cand_id = stmts->candidate_get_by_decision->column_int(0);
-      const char *op_id = stmts->candidate_get_by_decision->column_text(1);
-      const char *op_nm = stmts->candidate_get_by_decision->column_text(2);
-      const char *rule_nm = stmts->candidate_get_by_decision->column_text(3);
-      int64_t is_win = stmts->candidate_get_by_decision->column_int(4);
-      const char *elim = stmts->candidate_get_by_decision->column_text(5);
-
-      if (is_win) {
-        thisAgent->outputManager->printa_sf(
-            thisAgent, "\n  [WINNER]  %s (%s)  proposed by: %s\n",
-            op_nm ? op_nm : op_id, op_id, rule_nm ? rule_nm : "?");
-      } else {
-        thisAgent->outputManager->printa_sf(
-            thisAgent, "\n  [LOSER]   %s (%s)  proposed by: %s\n",
-            op_nm ? op_nm : op_id, op_id, rule_nm ? rule_nm : "?");
-        if (elim) {
-          thisAgent->outputManager->printa_sf(
-              thisAgent, "            eliminated: %s\n", elim);
-        }
-      }
-
-      /* LHS conditions */
-      stmts->condition_get_by_candidate->bind_int(1, cand_id);
-      bool first_cond = true;
-      while (stmts->condition_get_by_candidate->execute() == soar_module::row) {
-        int64_t is_neg = stmts->condition_get_by_candidate->column_int(0);
-        const char *w_id = stmts->condition_get_by_candidate->column_text(1);
-        const char *w_attr = stmts->condition_get_by_candidate->column_text(2);
-        const char *w_val = stmts->condition_get_by_candidate->column_text(3);
-
-        if (first_cond) {
-          thisAgent->outputManager->printa_sf(thisAgent,
-                                              "            LHS matched:\n");
-          first_cond = false;
-        }
-        if (is_neg) {
-          thisAgent->outputManager->printa_sf(
-              thisAgent, "              -(%s ^%s %s)\n", w_id ? w_id : "?",
-              w_attr ? w_attr : "?", w_val ? w_val : "?");
-        } else {
-          thisAgent->outputManager->printa_sf(
-              thisAgent, "              (%s ^%s %s)\n", w_id ? w_id : "?",
-              w_attr ? w_attr : "?", w_val ? w_val : "?");
-        }
-      }
-      stmts->condition_get_by_candidate->reinitialize();
-    }
-    stmts->candidate_get_by_decision->reinitialize();
-
-    /* Selection preferences */
-    stmts->preference_get_by_decision->bind_int(1, dec_id);
-    bool first_pref = true;
-    while (stmts->preference_get_by_decision->execute() == soar_module::row) {
-      const char *ptype = stmts->preference_get_by_decision->column_text(0);
-      const char *val_id = stmts->preference_get_by_decision->column_text(1);
-      const char *val_nm = stmts->preference_get_by_decision->column_text(2);
-      const char *ref_id = stmts->preference_get_by_decision->column_text(3);
-      const char *ref_nm = stmts->preference_get_by_decision->column_text(4);
-      const char *rule_nm = stmts->preference_get_by_decision->column_text(5);
-      bool has_numeric = stmts->preference_get_by_decision->column_type(6) !=
-                         soar_module::null_t;
-      double numeric = stmts->preference_get_by_decision->column_double(6);
-      const char *osk_mark =
-          stmts->preference_get_by_decision->column_int(7) ? "  (OSK)" : "";
-
-      if (first_pref) {
-        thisAgent->outputManager->printa_sf(thisAgent,
-                                            "\n  Selection preferences:\n");
-        first_pref = false;
-      }
-
-      if (ref_id) {
-        thisAgent->outputManager->printa_sf(
-            thisAgent, "    %s(%s, %s)  [%s]%s\n", ptype ? ptype : "?",
-            val_nm ? val_nm : val_id, ref_nm ? ref_nm : ref_id,
-            rule_nm ? rule_nm : "?", osk_mark);
-      } else if (has_numeric) {
-        thisAgent->outputManager->printa_sf(
-            thisAgent, "    %s(%s, %f)  [%s]%s\n", ptype ? ptype : "?",
-            val_nm ? val_nm : val_id, numeric, rule_nm ? rule_nm : "?",
-            osk_mark);
-      } else {
-        thisAgent->outputManager->printa_sf(
-            thisAgent, "    %s(%s)  [%s]%s\n", ptype ? ptype : "?",
-            val_nm ? val_nm : val_id, rule_nm ? rule_nm : "?", osk_mark);
-      }
-    }
-    stmts->preference_get_by_decision->reinitialize();
-  }
-  stmts->decision_get_by_name->reinitialize();
-
-  if (!any) {
+  std::vector<DecisionRow> rows = recorded_decisions(stmts, name);
+  if (rows.empty()) {
     thisAgent->outputManager->printa_sf(
         thisAgent,
         "No decisions recorded for operator '%s'.\n"
         "  Make sure 'explain track-operator %s' was called before running.\n",
         name.c_str(), name.c_str());
+    return;
+  }
+  DecisionSelection sel =
+      select_decisions(rows, name, window, [this](const DecisionRow &d) {
+        return decision_text(stmts, d).size();
+      });
+  std::string summary = summary_text(sel, name, window);
+  thisAgent->outputManager->printa_sf(thisAgent, "%s", summary.c_str());
+
+  for (const DecisionRow &d : sel.shown) {
+    std::string decision = decision_text(stmts, d);
+    thisAgent->outputManager->printa_sf(thisAgent, "%s", decision.c_str());
   }
 }
 
@@ -869,7 +1233,8 @@ json OperatorExplanationManager::select(const std::string &sql,
    ----------------------------------------------------------------------- */
 
 void OperatorExplanationManager::print_decisions_json(
-    agent *thisAgent, const std::string &name) const {
+    agent *thisAgent, const std::string &name,
+    const OperatorDecisionWindow &window) const {
   if (!stmts) {
     thisAgent->outputManager->printa_sf(
         thisAgent,
@@ -878,113 +1243,54 @@ void OperatorExplanationManager::print_decisions_json(
   }
 
   json root;
+  root["operator"] = name;
   root["decisions"] = json::array();
 
-  stmts->decision_get_by_name->bind_text_transient(1, name.c_str());
-  stmts->decision_get_by_name->bind_text_transient(2, name.c_str());
-
-  while (stmts->decision_get_by_name->execute() == soar_module::row) {
-    int64_t dec_id = stmts->decision_get_by_name->column_int(0);
-    int64_t cycle = stmts->decision_get_by_name->column_int(1);
-    int64_t goal_level = stmts->decision_get_by_name->column_int(2);
-    const char *state_id = stmts->decision_get_by_name->column_text(3);
-    const char *win_name = stmts->decision_get_by_name->column_text(4);
-    const char *win_op_id = stmts->decision_get_by_name->column_text(5);
-    const char *win_rule = stmts->decision_get_by_name->column_text(6);
-    const char *imp_type = stmts->decision_get_by_name->column_text(7);
-
-    json decision;
-    decision["cycle"] = cycle;
-    decision["level"] = goal_level;
-    decision["state_id"] = state_id ? state_id : "";
-
-    if (win_name) {
-      decision["winner"] = {{"name", win_name ? win_name : ""},
-                            {"op_id", win_op_id ? win_op_id : ""},
-                            {"rule", win_rule ? win_rule : ""}};
-    } else {
-      decision["impasse"] = imp_type ? imp_type : "";
+  std::vector<DecisionRow> rows = recorded_decisions(stmts, name);
+  DecisionSelection sel =
+      select_decisions(rows, name, window, [this](const DecisionRow &d) {
+        return decision_json(stmts, d).dump().size();
+      });
+  if (!rows.empty()) {
+    root["recorded"] = sel.all.to_json();
+    json win = {{"last", window.last}, {"shown", sel.shown.size()}};
+    win["max_chars"] =
+        window.max_chars > 0 ? json(window.max_chars) : json(nullptr);
+    win["cut_by_size"] = sel.cut_by_size;
+    win["start"] = window.start >= 0 ? json(window.start) : json(nullptr);
+    win["stop"] = window.stop >= 0 ? json(window.stop) : json(nullptr);
+    win["first_cycle"] =
+        sel.shown.empty() ? json(nullptr) : json(sel.shown.front().cycle);
+    win["last_cycle"] =
+        sel.shown.empty() ? json(nullptr) : json(sel.shown.back().cycle);
+    root["window"] = std::move(win);
+    if (sel.earlier.decisions > 0) {
+      int64_t from = sel.shown.front().cycle;
+      json earlier = sel.earlier.to_json();
+      earlier["prior_cycles"] = OperatorDecisionWindow::kPriorCycles;
+      earlier["prior_decisions"] = sel.prior.decisions;
+      earlier["prior_selected"] = sel.prior.selected;
+      earlier["next"] =
+          page_command(name, window.start, from - 1, window, true);
+      root["earlier"] = std::move(earlier);
     }
-
-    /* Candidates */
-    json candidates = json::array();
-    stmts->candidate_get_by_decision->bind_int(1, dec_id);
-    while (stmts->candidate_get_by_decision->execute() == soar_module::row) {
-      int64_t cand_id = stmts->candidate_get_by_decision->column_int(0);
-      const char *op_id = stmts->candidate_get_by_decision->column_text(1);
-      const char *op_nm = stmts->candidate_get_by_decision->column_text(2);
-      const char *rule_nm = stmts->candidate_get_by_decision->column_text(3);
-      int64_t is_win = stmts->candidate_get_by_decision->column_int(4);
-      const char *elim = stmts->candidate_get_by_decision->column_text(5);
-
-      json cand;
-      cand["name"] = op_nm ? op_nm : (op_id ? op_id : "");
-      cand["op_id"] = op_id ? op_id : "";
-      cand["proposal_rule"] = rule_nm ? rule_nm : "";
-      cand["is_winner"] = (is_win != 0);
-      if (!is_win && elim) {
-        cand["elimination"] = elim;
-      }
-
-      /* LHS conditions */
-      json conditions = json::array();
-      stmts->condition_get_by_candidate->bind_int(1, cand_id);
-      while (stmts->condition_get_by_candidate->execute() == soar_module::row) {
-        int64_t is_neg = stmts->condition_get_by_candidate->column_int(0);
-        const char *w_id = stmts->condition_get_by_candidate->column_text(1);
-        const char *w_attr = stmts->condition_get_by_candidate->column_text(2);
-        const char *w_val = stmts->condition_get_by_candidate->column_text(3);
-
-        conditions.push_back({{"negated", is_neg != 0},
-                              {"id", w_id ? w_id : ""},
-                              {"attr", w_attr ? w_attr : ""},
-                              {"value", w_val ? w_val : ""}});
-      }
-      stmts->condition_get_by_candidate->reinitialize();
-      cand["conditions"] = std::move(conditions);
-
-      candidates.push_back(std::move(cand));
+    if (sel.before_start.decisions > 0) {
+      json before = sel.before_start.to_json();
+      before["next"] = page_command(name, -1, window.start - 1, window, true);
+      root["before_start"] = std::move(before);
     }
-    stmts->candidate_get_by_decision->reinitialize();
-    decision["candidates"] = std::move(candidates);
-
-    /* Selection preferences */
-    json preferences = json::array();
-    stmts->preference_get_by_decision->bind_int(1, dec_id);
-    while (stmts->preference_get_by_decision->execute() == soar_module::row) {
-      const char *ptype = stmts->preference_get_by_decision->column_text(0);
-      const char *val_id = stmts->preference_get_by_decision->column_text(1);
-      const char *val_nm = stmts->preference_get_by_decision->column_text(2);
-      const char *ref_id = stmts->preference_get_by_decision->column_text(3);
-      const char *ref_nm = stmts->preference_get_by_decision->column_text(4);
-      const char *rule_nm = stmts->preference_get_by_decision->column_text(5);
-
-      json pref;
-      pref["type"] = ptype ? ptype : "";
-      pref["value_id"] = val_id ? val_id : "";
-      pref["value_name"] = val_nm ? val_nm : "";
-      if (ref_id && ref_id[0] != '\0') {
-        pref["referent_id"] = ref_id;
-        pref["referent_name"] = ref_nm ? ref_nm : "";
-      }
-      if (stmts->preference_get_by_decision->column_type(6) !=
-          soar_module::null_t) {
-        pref["numeric_value"] =
-            stmts->preference_get_by_decision->column_double(6);
-      }
-      pref["rule"] = rule_nm ? rule_nm : "";
-      pref["osk"] = stmts->preference_get_by_decision->column_int(7) != 0;
-
-      preferences.push_back(std::move(pref));
+    if (sel.later.decisions > 0) {
+      json later = sel.later.to_json();
+      later["next"] = page_command(name, window.stop + 1, -1, window, true);
+      root["later"] = std::move(later);
     }
-    stmts->preference_get_by_decision->reinitialize();
-    decision["preferences"] = std::move(preferences);
-
-    root["decisions"].push_back(std::move(decision));
   }
-  stmts->decision_get_by_name->reinitialize();
 
-  if (root["decisions"].empty()) {
+  for (const DecisionRow &d : sel.shown) {
+    root["decisions"].push_back(decision_json(stmts, d));
+  }
+
+  if (rows.empty()) {
     root["error"] =
         std::string("No decisions recorded for operator '") + name + "'";
   }
