@@ -33,11 +33,12 @@ using namespace sml;
 
 bool is_explain_id(const std::string *pStringParameter) { return false; }
 
-bool CommandLineInterface::DoExplainQuestion(
-    const std::string &question, const std::string &datamapFile,
-    const std::string &language, double threshold, int topK, bool allStates,
-    bool wmOnly, const std::string &linker, const std::string &modelDir,
-    bool json) {
+bool CommandLineInterface::DoExplainQuestion(const std::string &question,
+                                             const std::string &datamapFile,
+                                             double threshold, int topK,
+                                             bool allStates, bool wmOnly,
+                                             const std::string &modelDir,
+                                             bool json) {
   agent *thisAgent = m_pAgentSML->GetSoarAgent();
 
   /* A datamap file given here replaces the stored one for later questions */
@@ -61,9 +62,7 @@ bool CommandLineInterface::DoExplainQuestion(
   options.threshold = threshold;
   options.top_k = topK;
   options.all_states = allStates;
-  options.language = language;
   options.wm_only = wmOnly;
-  options.linker = linker;
   options.model_dir = modelDir;
   nlohmann::json result =
       soar::explain::retrieve(thisAgent, question, datamap, options);

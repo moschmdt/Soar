@@ -22,24 +22,17 @@ namespace {
 const char *const USAGE =
     "Usage: soar-mcp (--connect <host:port> [--agent <name>] | --snapshot "
     "<dir>)\n"
-    "                [--datamap <file.vsa.json>] [--datamap-language en]\n"
-    "                [--bridge none|translate]\n"
+    "                [--datamap <file.vsa.json>] [--model <dir>]\n"
     "                [--threshold x] [--top-k n] [--scope top|all]\n"
-    "                [--linker lexical|embedding] [--model <dir>]\n"
     "\n"
     "  --connect     use the agent of a running kernel (soar -l, soar_ros)\n"
     "  --snapshot    start a kernel and load this Soar snapshot (needs "
     "--datamap)\n"
     "  --datamap     store this .vsa.json in the agent (SML set_datamap)\n"
-    "  --bridge      translate questions into the datamap language via MCP "
-    "sampling\n"
-    "  --linker      lexical: character trigrams of the content words "
-    "(English, German);\n"
-    "                embedding: sentence embedding of the whole question, any "
-    "language the model\n"
-    "                knows (needs --model or SOAR_EMBEDDING_MODEL and a build "
-    "with ONNX Runtime)\n"
-    "  --model       directory with the bge-m3 model.onnx and tokenizer.json\n";
+    "  --model       directory with the bge-m3 model.onnx and tokenizer.json;\n"
+    "                without it, the kernel's SOAR_EMBEDDING_MODEL. The kernel "
+    "needs a build\n"
+    "                with ONNX Runtime\n";
 
 bool read_file(const std::string &path, std::string &contents) {
   std::ifstream in(path, std::ios::binary);
@@ -81,18 +74,10 @@ int main(int argc, char **argv) {
       ok = value(snapshot);
     } else if (a == "--datamap") {
       ok = value(datamap_file);
-    } else if (a == "--datamap-language") {
-      ok = value(config.datamap_language);
-    } else if (a == "--bridge" && value(v)) {
-      ok = v == "none" || v == "translate";
-      config.translate = v == "translate";
     } else if (a == "--threshold" && value(v)) {
       config.threshold = std::stod(v);
     } else if (a == "--top-k" && value(v)) {
       config.top_k = std::stoi(v);
-    } else if (a == "--linker" && value(v)) {
-      ok = v == "lexical" || v == "embedding";
-      config.linker = v;
     } else if (a == "--model" && value(v)) {
       config.model_dir = v;
     } else if (a == "--scope" && value(v)) {

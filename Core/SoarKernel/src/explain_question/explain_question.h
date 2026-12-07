@@ -10,20 +10,22 @@
  * =======================================================================
  *  Answers a natural-language question with working memory elements.
  *
- *  The question's content words are matched to the terms of the agent's
- *  VisualSoar datamap (attribute names, their hyphenated parts,
- *  enumeration values, comments) by the cosine of their character
- *  trigrams. The datamap paths of the matched terms are then followed in
- *  working memory, and every WME on the way is returned with the
- *  alignment score of the term that led to it.
+ *  The sentence embedding of the whole question (BAAI/bge-m3, see
+ *  embedding_linker.h) is compared with documents about the items of the
+ *  agent's VisualSoar datamap: each path, its comments and its enumeration
+ *  values. The paths of the best documents are then followed in working
+ *  memory, and every WME on the way is returned with the score of the
+ *  link that led to it. The question may be in any language the model
+ *  knows; it is never translated.
  *
- *    explain question [--json] [--datamap <file>] [--language <en|de>]
- *                     [--threshold <x>] [--top-k <n>] [--scope <top|all>]
- *                     <question ...>
+ *    explain question [--json] [--datamap <file>] [--threshold <x>]
+ *                     [--top-k <n>] [--scope <top|all>] [--wm-only]
+ *                     [--model <dir>] <question ...>
  *
  *  The datamap is the .vsa.json stored with the SML command set_datamap,
- *  or the file given with --datamap. Everything here is deterministic:
- *  translation is left to the client (soar-mcp).
+ *  or the file given with --datamap. It needs a build with ONNX Runtime
+ *  (CMake option ONNXRUNTIME) and the model. Everything here is
+ *  deterministic.
  * =======================================================================
  */
 
@@ -43,25 +45,6 @@ namespace soar {
 namespace explain {
 
 using Path = std::vector<std::string>;
-using NGrams = std::map<std::string, int>;
-
-/* ---------- Question text ---------- */
-
-/* Lower-cased words of the text; contractions such as "n't" are expanded */
-std::vector<std::string> tokens(const std::string &text);
-/* "de" or "en", by which stopword list covers more of the words */
-std::string detect_language(const std::string &text);
-/* The content words of the text, in order and without duplicates */
-std::vector<std::string> extract_concepts(const std::string &text,
-                                          const std::string &lang);
-/* The word and its forms without a common inflection ending */
-std::vector<std::string> word_forms(const std::string &word,
-                                    const std::string &lang);
-/* Character n-grams of "#text#", counted by code point */
-NGrams ngrams(const std::string &text, size_t n = 3);
-double cosine(const NGrams &a, const NGrams &b);
-/* Lower-cases ASCII and Latin-1 letters of UTF-8 text */
-std::string to_lower(const std::string &text);
 
 /* ---------- Datamap ---------- */
 
@@ -71,21 +54,12 @@ struct DatamapItem {
   std::vector<std::string> comments; /* comments on its last edge */
 };
 
-struct Term {
-  std::string text;
-  std::string kind; /* "attribute", "value" or "comment" */
-  size_t item;      /* index into Datamap::items */
-  bool has_value;   /* kind "value": filter on the enumeration value */
-  std::string value;
-};
-
 class Datamap {
 public:
   /* Parses a .vsa.json project; returns false and sets error on failure */
   bool parse(const std::string &json_text, int max_depth, std::string &error);
 
   std::vector<DatamapItem> items; /* sorted by path */
-  std::vector<Term> terms;
 };
 
 /* ---------- Matching and query ---------- */
@@ -96,11 +70,12 @@ struct Target {
   std::string value;
 };
 
+/* A link from the question to a datamap document and the targets it stands
+   for */
 struct Mapping {
-  std::string question_term;
-  std::string datamap_term;
+  std::string datamap_term; /* the document */
   double score;
-  std::string kind;
+  std::string kind; /* "attribute", "comment" or "value" */
   std::vector<Target> targets;
 };
 
@@ -111,11 +86,6 @@ struct QueryPath {
   double score;
 };
 
-/* For each concept, the datamap terms at its top_k best alignment scores
-   >= threshold; terms with the same score share a rank */
-std::vector<Mapping> match(const std::vector<std::string> &concepts,
-                           const Datamap &datamap, const std::string &lang,
-                           double threshold, int top_k);
 /* One query path per datamap path a mapping points to; the best score wins */
 std::vector<QueryPath> build_query(const std::vector<Mapping> &mappings);
 
@@ -161,41 +131,32 @@ private:
 
 /* ---------- The whole retrieval ---------- */
 
-constexpr double DEFAULT_THRESHOLD_LEXICAL = 0.7;
 /* The highest that costs neither English nor German more than 0.01 of key
    recall on the development items (docs/linking-evaluation.md in the
    explainable-soar-agents repository), for the whole question. It filters
    little: German questions score lower against an English datamap, so a
    higher one costs them first. */
-constexpr double DEFAULT_THRESHOLD_EMBEDDING = 0.35;
+constexpr double DEFAULT_THRESHOLD = 0.35;
+constexpr int DEFAULT_TOP_K = 5;
 
 struct Options {
-  double threshold = -1;       /* minimum score of a link. Below 0: the linker's
-                                  default, DEFAULT_THRESHOLD_LEXICAL or
-                                  DEFAULT_THRESHOLD_EMBEDDING, because the two
-                                  scores are on different scales */
-  int top_k = 0;               /* 0: the linker's default, 1 for lexical (score
-                                  levels), 5 for embedding (targets) */
+  double threshold = -1;       /* minimum score of a link; below 0:
+                                  DEFAULT_THRESHOLD */
+  int top_k = 0;               /* datamap targets to link; 0: DEFAULT_TOP_K */
   bool all_states = false;     /* follow paths from every state, not only the
                                   top state */
-  std::string language;        /* of the concepts; empty: detect it */
   int max_depth = 4;           /* of datamap paths */
   bool wm_only = false;        /* only the WMEs along matched datamap paths */
   int max_rules_per_term = 10; /* a rule-name word in more rules than this
                                   says nothing about the question */
 
-  /* How question and datamap are linked. "lexical" compares character
-     trigrams of the question's content words (stopword lists, English and
-     German only). "embedding" compares the sentence embedding of the whole
-     question with documents about the datamap items, the rule names and the
-     long-term identifiers, for any language the model knows (BAAI/bge-m3,
-     see embedding_linker.h).
-     The embedding linker returns the top_k best datamap targets and the
+  /* The linker compares the sentence embedding of the whole question with
+     documents about the datamap items, the rule names and the long-term
+     identifiers, and returns the top_k best datamap targets and the
      rule_top_k best rules that reach the threshold, which can be none. */
-  std::string linker = "lexical";
-  std::string model_dir;  /* embedding: the model directory; empty: the
-                             environment variable SOAR_EMBEDDING_MODEL */
-  int rule_top_k = 3;     /* embedding: rules to return */
+  std::string model_dir; /* the model directory; empty: the environment
+                            variable SOAR_EMBEDDING_MODEL */
+  int rule_top_k = 3;    /* rules to return */
 
   /* Episodic and semantic memory, read without writing to the agent. For every
      datamap target, the memory_top_k latest episodes in which what it reaches
@@ -206,7 +167,8 @@ struct Options {
 };
 
 /* Runs the retrieval for one question and returns its result as JSON:
-   question, language, concepts, mappings, rule_mappings, query and results.
+   question, mappings, rule_mappings, smem_mappings, query, decision_log and
+   results.
    Each result is an element in the gold-trace format (wme, decision,
    candidate, condition, decision-preference, preference, rule,
    firing-count, stat, aggregate) with the score p of the mapping that led
@@ -214,8 +176,8 @@ struct Options {
      path        a WME along a matched datamap path ("path" is that path)
      provenance  the preferences that support a path WME on a state
      operator    decisions, preferences, rules and counts of an operator
-                 whose name the question matched
-     rule        a rule whose name the question matched, and its count
+                 whose name the question is linked to
+     rule        a rule whose name the question is linked to, and its count
      context     the current deliberation, included for every question:
                  goal stack, operator preferences, the latest decision per
                  state, impasses at the top state, run statistics (p null)

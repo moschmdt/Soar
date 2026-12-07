@@ -13,13 +13,6 @@
 
 namespace {
 
-using soar::explain::cosine;
-using soar::explain::detect_language;
-using soar::explain::extract_concepts;
-using soar::explain::ngrams;
-using soar::explain::tokens;
-using soar::explain::word_forms;
-
 /* A two-jug state and its operators, as VisualSoar stores them */
 const char *const DATAMAP = R"({
   "datamap": {
@@ -66,8 +59,10 @@ protected:
   }
 
   void TearDown() override {
-    kernel->Shutdown();
-    delete kernel;
+    if (kernel) {
+      kernel->Shutdown();
+      delete kernel;
+    }
   }
 
   nlohmann::json Ask(const std::string &question) {
@@ -83,7 +78,8 @@ protected:
        const std::string &via,
        const std::vector<std::pair<std::string, nlohmann::json>> &fields = {}) {
     for (const auto &r : result["results"]) {
-      bool ok = r["type"] == type && (via.empty() || r["via"] == via);
+      bool ok = r.value("type", "") == type &&
+                (via.empty() || r.value("via", "") == via);
       for (const auto &f : fields) {
         ok = ok && r.value(f.first, nlohmann::json()) == f.second;
       }
@@ -96,8 +92,10 @@ protected:
 
   static bool HasWme(const nlohmann::json &result, const std::string &attr,
                      const std::string &value) {
+    /* value(): only WMEs have attr and value, and operator[] on a missing
+       key of a const json is undefined */
     for (const auto &r : result["results"]) {
-      if (r["attr"] == attr && r["value"] == value) {
+      if (r.value("attr", "") == attr && r.value("value", "") == value) {
         return true;
       }
     }
@@ -108,35 +106,21 @@ protected:
   sml::Agent *agent = nullptr;
 };
 
-TEST(ExplainQuestionText, TokensExpandContractions) {
-  EXPECT_EQ(tokens("Why haven't you started? You're done."),
-            (std::vector<std::string>{"why", "have", "not", "you", "started",
-                                      "you", "are", "done"}));
-  EXPECT_EQ(tokens("Wie viel Wasser ist in den Krügen?").back(), "krügen");
-}
+/* Asks questions, so it needs the bge-m3 model directory in
+   SOAR_EMBEDDING_MODEL and a build with ONNX Runtime; skipped without them */
+class ExplainQuestionLinkedTest : public ExplainQuestionTest {
+protected:
+  void SetUp() override {
+    if (!std::getenv("SOAR_EMBEDDING_MODEL") ||
+        !soar::explain::SentenceEmbedder::compiled_in()) {
+      GTEST_SKIP()
+          << "Needs SOAR_EMBEDDING_MODEL and a build with ONNXRUNTIME.";
+    }
+    ExplainQuestionTest::SetUp();
+  }
+};
 
-TEST(ExplainQuestionText, DetectsLanguage) {
-  EXPECT_EQ(detect_language("How much water is in the jugs?"), "en");
-  EXPECT_EQ(detect_language("Wie viel Wasser ist in den Krügen?"), "de");
-}
-
-TEST(ExplainQuestionText, ConceptsDropQuestionAndFillerWords) {
-  EXPECT_EQ(extract_concepts("How much water is in the jugs?", "en"),
-            (std::vector<std::string>{"water", "jugs"}));
-  EXPECT_EQ(extract_concepts("Wie viel Wasser ist in den Krügen?", "de"),
-            (std::vector<std::string>{"wasser", "krügen"}));
-}
-
-TEST(ExplainQuestionText, WordFormsAndSimilarity) {
-  EXPECT_EQ(word_forms("jugs", "en"),
-            (std::vector<std::string>{"jugs", "jug"}));
-  EXPECT_DOUBLE_EQ(cosine(ngrams("jug"), ngrams("jug")), 1.0);
-  EXPECT_LT(cosine(ngrams("water"), ngrams("volume")), 0.2);
-  /* trigrams count code points: "üge" is one trigram, not three bytes */
-  EXPECT_EQ(ngrams("krüge").size(), 5u);
-}
-
-TEST(ExplainQuestionText, DatamapPathsAndTerms) {
+TEST(ExplainQuestionDatamap, PathsValuesAndComments) {
   soar::explain::Datamap dm;
   std::string error;
   ASSERT_TRUE(dm.parse(DATAMAP, 4, error)) << error;
@@ -150,34 +134,44 @@ TEST(ExplainQuestionText, DatamapPathsAndTerms) {
   EXPECT_NE(std::find(paths.begin(), paths.end(),
                       soar::explain::Path{"operator", "fill-jug", "volume"}),
             paths.end());
-  bool part = false, comment = false;
-  for (const auto &t : dm.terms) {
-    part |= t.text == "jug" && t.kind == "attribute";
-    comment |= t.text == "liters" && t.kind == "comment";
+  bool values = false, comment = false;
+  for (const auto &item : dm.items) {
+    values |= item.path == soar::explain::Path{"operator", "name"} &&
+              item.choices == std::vector<std::string>{"fill", "pour"};
+    comment |= item.path == soar::explain::Path{"jug", "volume"} &&
+               item.comments == std::vector<std::string>{"capacity in liters"};
   }
-  EXPECT_TRUE(part) << "fill-jug yields the part term jug";
+  EXPECT_TRUE(values) << "the enumeration values of the operator's name";
   EXPECT_TRUE(comment);
 }
 
-TEST_F(ExplainQuestionTest, RetrievesTheJugContents) {
+TEST_F(ExplainQuestionLinkedTest, RetrievesTheJugContents) {
   ASSERT_TRUE(agent->SetDatamap(DATAMAP));
   nlohmann::json r = Ask("How much water is in the jugs?");
-  EXPECT_EQ(r["concepts"], (nlohmann::json{"water", "jugs"}));
+  EXPECT_EQ(r["question"], "How much water is in the jugs?");
   ASSERT_FALSE(r["mappings"].empty());
-  EXPECT_EQ(r["mappings"][0]["datamap_term"], "jug");
-  EXPECT_DOUBLE_EQ(r["mappings"][0]["score"].get<double>(), 1.0);
+  EXPECT_LE(r["mappings"].size(),
+            static_cast<size_t>(soar::explain::DEFAULT_TOP_K));
+  EXPECT_EQ(r["mappings"][0]["targets"][0][0],
+            (nlohmann::json{"jug", "contents"}))
+      << r["mappings"].dump();
   EXPECT_TRUE(HasWme(r, "contents", "3"));
   EXPECT_TRUE(HasWme(r, "contents", "0"));
+  std::set<double> scores;
+  for (const auto &m : r["mappings"]) {
+    scores.insert(m["score"].get<double>());
+  }
   for (const auto &w : r["results"]) {
     if (w["via"] == "path") {
       EXPECT_EQ(w["type"], "wme");
       EXPECT_GT(w["timetag"].get<uint64_t>(), 0u);
-      EXPECT_EQ(w["p"], 1.0);
+      EXPECT_TRUE(scores.count(w["p"].get<double>()))
+          << "the score of its link";
     }
   }
 }
 
-TEST_F(ExplainQuestionTest, ValueMatchFiltersOnTheEnumerationValue) {
+TEST_F(ExplainQuestionLinkedTest, ValueMatchFiltersOnTheEnumerationValue) {
   ASSERT_TRUE(agent->SetDatamap(DATAMAP));
   nlohmann::json r = Ask("Which jug do you fill?");
   EXPECT_TRUE(HasWme(r, "name", "fill"));
@@ -185,10 +179,13 @@ TEST_F(ExplainQuestionTest, ValueMatchFiltersOnTheEnumerationValue) {
 }
 
 /* An agent whose jug fills up over several decisions, with EpMem on */
-class ExplainQuestionMemoryTest : public ExplainQuestionTest {
+class ExplainQuestionMemoryTest : public ExplainQuestionLinkedTest {
 protected:
   void SetUp() override {
-    ExplainQuestionTest::SetUp();
+    ExplainQuestionLinkedTest::SetUp();
+    if (IsSkipped()) {
+      return;
+    }
     kernel->DestroyAgent(agent);
     agent = kernel->CreateAgent("explain-question-memory-test");
     for (const char *rule :
@@ -286,9 +283,9 @@ TEST_F(ExplainQuestionMemoryTest, SemanticMemoryFindsTheFactsInQuestion) {
   Output("run 2");
   std::string wm = Output("print --internal (* ^* *)");
   std::string stats = Stats("smem --stats");
-  /* Only one fact matches: smem --add numbers new identifiers in the order of
-     their pointers, so which of two equal facts comes first varies. */
-  nlohmann::json r = Ask("What is called zero?");
+  /* With bge-m3 the fact named zero scores 0.67, one 0.45 and banana 0.33, so
+     at 0.5 only the first links. */
+  nlohmann::json r = Ask("--threshold 0.5 What is called zero?");
   EXPECT_EQ(Output("print --internal (* ^* *)"), wm);
   EXPECT_EQ(Stats("smem --stats"), stats) << "no retrieval, no new activation";
   EXPECT_TRUE(Find(r, "smem-wme", "smem", {{"attr", "name"}, {"value", "zero"}})) << r.dump();
@@ -296,7 +293,8 @@ TEST_F(ExplainQuestionMemoryTest, SemanticMemoryFindsTheFactsInQuestion) {
   EXPECT_FALSE(Find(r, "smem-wme", "smem", {{"attr", "colour"}})) << "nothing like the question";
   EXPECT_FALSE(Find(r, "smem-wme", "smem", {{"attr", "digit"}, {"value", "1"}})) << "another fact";
   ASSERT_FALSE(r["smem_mappings"].empty());
-  EXPECT_EQ(r["smem_mappings"][0]["question_term"], "zero");
+  EXPECT_NE(r["smem_mappings"][0]["document"].get<std::string>().find("zero"),
+            std::string::npos);
 }
 
 TEST_F(ExplainQuestionMemoryTest, MemoriesAreLeftOutOfThePathOnlyResult) {
@@ -309,19 +307,10 @@ TEST_F(ExplainQuestionMemoryTest, MemoriesAreLeftOutOfThePathOnlyResult) {
   EXPECT_TRUE(Via(r, "smem").empty());
 }
 
-TEST_F(ExplainQuestionTest, NoMatchGivesOnlyTheContext) {
+TEST_F(ExplainQuestionLinkedTest, ContextHasStackDecisionsRulesAndStats) {
   ASSERT_TRUE(agent->SetDatamap(DATAMAP));
-  nlohmann::json r = Ask("Is the cat around?");
-  EXPECT_TRUE(r["mappings"].empty());
-  for (const auto &e : r["results"]) {
-    EXPECT_EQ(e["via"], "context") << e.dump();
-    EXPECT_TRUE(e["p"].is_null());
-  }
-}
-
-TEST_F(ExplainQuestionTest, ContextHasStackDecisionsRulesAndStats) {
-  ASSERT_TRUE(agent->SetDatamap(DATAMAP));
-  nlohmann::json r = Ask("Is the cat around?");
+  /* nothing links at 1, so the context is all there is */
+  nlohmann::json r = Ask("--threshold 1 Is the cat around?");
   EXPECT_TRUE(r["decision_log"].get<bool>());
   EXPECT_NE(Find(r, "wme", "context", {{"attr", "impasse"}, {"value", "tie"}}),
             nullptr)
@@ -339,9 +328,10 @@ TEST_F(ExplainQuestionTest, ContextHasStackDecisionsRulesAndStats) {
   EXPECT_EQ((*count)["value"], 1) << "one recorded decision";
 }
 
-TEST_F(ExplainQuestionTest, OperatorNamedInTheQuestion) {
+TEST_F(ExplainQuestionLinkedTest, OperatorNamedInTheQuestion) {
   ASSERT_TRUE(agent->SetDatamap(DATAMAP));
-  nlohmann::json r = Ask("Why do you fill a jug?");
+  /* its best link is the operator name fill (0.64 with bge-m3) */
+  nlohmann::json r = Ask("Why did you fill?");
   EXPECT_NE(Find(r, "decision", "operator"), nullptr)
       << "the decision in which fill took part";
   EXPECT_NE(Find(r, "candidate", "operator", {{"op_name", "fill"}}), nullptr);
@@ -357,7 +347,7 @@ TEST_F(ExplainQuestionTest, OperatorNamedInTheQuestion) {
   EXPECT_NE(Find(r, "aggregate", "operator", {{"agg", "count"}}), nullptr);
 }
 
-TEST_F(ExplainQuestionTest, ProvenanceOfStateWmes) {
+TEST_F(ExplainQuestionLinkedTest, ProvenanceOfStateWmes) {
   ASSERT_TRUE(agent->SetDatamap(DATAMAP));
   nlohmann::json r = Ask("How much water is in the jugs?");
   const nlohmann::json *pref =
@@ -367,7 +357,7 @@ TEST_F(ExplainQuestionTest, ProvenanceOfStateWmes) {
   EXPECT_NE(Find(r, "rule", "provenance", {{"name", "init"}}), nullptr);
 }
 
-TEST_F(ExplainQuestionTest, WmOnlyKeepsThePathWmes) {
+TEST_F(ExplainQuestionLinkedTest, WmOnlyKeepsThePathWmes) {
   ASSERT_TRUE(agent->SetDatamap(DATAMAP));
   nlohmann::json r = Ask("--wm-only How much water is in the jugs?");
   ASSERT_FALSE(r["results"].empty());
@@ -382,7 +372,7 @@ TEST_F(ExplainQuestionTest, NeedsADatamap) {
   EXPECT_FALSE(agent->GetLastCommandLineResult());
 }
 
-TEST_F(ExplainQuestionTest, LoadsTheDatamapFromAFile) {
+TEST_F(ExplainQuestionLinkedTest, LoadsTheDatamapFromAFile) {
   std::string path = ::testing::TempDir() + "explain_question_datamap.vsa.json";
   std::ofstream(path) << DATAMAP;
   std::string out = agent->ExecuteCommandLine(
@@ -398,70 +388,45 @@ TEST_F(ExplainQuestionTest, QuestionOptionsOnlyWithQuestion) {
   EXPECT_FALSE(agent->GetLastCommandLineResult());
 }
 
-TEST_F(ExplainQuestionTest, ScopeAllFollowsEveryState) {
+TEST_F(ExplainQuestionLinkedTest, ScopeAllFollowsEveryState) {
   ASSERT_TRUE(agent->SetDatamap(DATAMAP));
   nlohmann::json top = Ask("--scope top Which jug?");
   nlohmann::json all = Ask("--scope all Which jug?");
   EXPECT_GE(all["results"].size(), top["results"].size());
 }
 
-TEST_F(ExplainQuestionTest, RejectsAnUnknownLinker) {
-  ASSERT_TRUE(agent->SetDatamap(DATAMAP));
-  agent->ExecuteCommandLine("explain question --linker magic Which jug?");
-  EXPECT_FALSE(agent->GetLastCommandLineResult());
-}
-
-TEST_F(ExplainQuestionTest, EmbeddingLinkerNeedsAModel) {
+TEST_F(ExplainQuestionTest, NeedsTheModel) {
   ASSERT_TRUE(agent->SetDatamap(DATAMAP));
   std::string out = agent->ExecuteCommandLine(
-      "explain question --linker embedding --model /nonexistent/model "
-      "Which jug?");
+      "explain question --model /nonexistent/model Which jug?");
   EXPECT_FALSE(agent->GetLastCommandLineResult());
   EXPECT_FALSE(out.empty());
 }
 
-/* Needs the bge-m3 model directory in SOAR_EMBEDDING_MODEL and a build with
-   ONNX Runtime */
-TEST_F(ExplainQuestionTest, EmbeddingLinkerLinksAGermanQuestion) {
-  const char *model = std::getenv("SOAR_EMBEDDING_MODEL");
-  if (!model || !soar::explain::SentenceEmbedder::compiled_in()) {
-    GTEST_SKIP() << "Needs SOAR_EMBEDDING_MODEL and a build with ONNXRUNTIME.";
-  }
+TEST_F(ExplainQuestionLinkedTest, LinksAGermanQuestion) {
   ASSERT_TRUE(agent->SetDatamap(DATAMAP));
   nlohmann::json r =
-      Ask(std::string("--linker embedding --model {") + model +
-          "} --threshold 0 --top-k 4 Wie viel Wasser ist in den Krügen?");
-  EXPECT_EQ(r["linker"], "embedding");
+      Ask("--threshold 0 --top-k 4 Wie viel Wasser ist in den Krügen?");
   EXPECT_EQ(r["mappings"].size(), 4u);
   for (const auto &m : r["mappings"]) {
     EXPECT_LE(m["score"].get<double>(), 1.0);
     EXPECT_GT(m["score"].get<double>(), 0.0);
   }
-  /* the whole question is the one text compared, nothing is dropped */
-  const nlohmann::json question = "Wie viel Wasser ist in den Krügen?";
-  EXPECT_EQ(r["concepts"], nlohmann::json::array({question}));
-  for (const auto &m : r["mappings"]) {
-    EXPECT_EQ(m["question_term"], question);
-  }
-  EXPECT_FALSE(r["results"].empty());
+  EXPECT_TRUE(HasWme(r, "contents", "3")) << r["mappings"].dump();
 }
 
-TEST_F(ExplainQuestionTest, EmbeddingThresholdDropsWeakLinks) {
-  const char *model = std::getenv("SOAR_EMBEDDING_MODEL");
-  if (!model || !soar::explain::SentenceEmbedder::compiled_in()) {
-    GTEST_SKIP() << "Needs SOAR_EMBEDDING_MODEL and a build with ONNXRUNTIME.";
-  }
+TEST_F(ExplainQuestionLinkedTest, ThresholdDropsWeakLinks) {
   ASSERT_TRUE(agent->SetDatamap(DATAMAP));
-  std::string linker = std::string("--linker embedding --model {") + model + "} ";
-  const char *question = "How much water is in the jugs?";
+  const std::string question = "How much water is in the jugs?";
 
-  nlohmann::json all = Ask(linker + "--threshold 0 " + question);
-  ASSERT_EQ(all["mappings"].size(), 5u) << "at 0, the five best as before";
+  nlohmann::json all = Ask("--threshold 0 " + question);
+  ASSERT_EQ(all["mappings"].size(), 5u) << "at 0, the DEFAULT_TOP_K best";
   double lowest = all["mappings"].back()["score"].get<double>();
   double highest = all["mappings"].front()["score"].get<double>();
   ASSERT_LT(lowest, highest);
 
-  nlohmann::json some = Ask(linker + "--threshold " + std::to_string(highest) + " " + question);
+  nlohmann::json some =
+      Ask("--threshold " + std::to_string(highest) + " " + question);
   ASSERT_FALSE(some["mappings"].empty()) << "a link at the threshold stays";
   EXPECT_LT(some["mappings"].size(), all["mappings"].size());
   for (const auto &m : some["mappings"]) {
@@ -469,7 +434,7 @@ TEST_F(ExplainQuestionTest, EmbeddingThresholdDropsWeakLinks) {
   }
 
   /* Nothing reaches it: no links and no evidence from them, only the context */
-  nlohmann::json none = Ask(linker + "--threshold 1 Is the cat around?");
+  nlohmann::json none = Ask("--threshold 1 Is the cat around?");
   EXPECT_TRUE(none["mappings"].empty());
   EXPECT_TRUE(none["query"].empty());
   EXPECT_TRUE(none["rule_mappings"].empty());
@@ -479,14 +444,16 @@ TEST_F(ExplainQuestionTest, EmbeddingThresholdDropsWeakLinks) {
   }
 }
 
-TEST_F(ExplainQuestionTest, EachLinkerHasItsOwnDefaultThreshold) {
-  ASSERT_LT(soar::explain::DEFAULT_THRESHOLD_EMBEDDING, 1.0);
-  ASSERT_EQ(soar::explain::DEFAULT_THRESHOLD_LEXICAL, 0.7);
+TEST_F(ExplainQuestionLinkedTest, DefaultThresholdAndTopK) {
+  ASSERT_LT(soar::explain::DEFAULT_THRESHOLD, 1.0);
   ASSERT_TRUE(agent->SetDatamap(DATAMAP));
   /* An explicit threshold wins over the default */
   nlohmann::json at_default = Ask("How much water is in the jugs?");
   EXPECT_FALSE(at_default["mappings"].empty());
-  nlohmann::json strict = Ask("--threshold 1 How much watr is in the jugz?");
+  for (const auto &m : at_default["mappings"]) {
+    EXPECT_GE(m["score"].get<double>(), soar::explain::DEFAULT_THRESHOLD);
+  }
+  nlohmann::json strict = Ask("--threshold 1 How much water is in the jugs?");
   EXPECT_TRUE(strict["mappings"].empty());
 }
 

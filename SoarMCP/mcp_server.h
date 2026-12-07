@@ -12,13 +12,10 @@
  *  (newline-delimited JSON-RPC 2.0).
  *
  *  The read-only tool ask_agent answers a question about the agent with
- *  working memory elements:
- *    1. detect the question's language; if it differs from the datamap's
- *       and the translate bridge is on, ask the client's LLM for a
- *       translation (MCP sampling);
- *    2. run 'explain question --json' in the kernel: question words ->
- *       datamap terms -> WMEs, each with its alignment score p.
- *  Step 1 only happens when the client offers the capability.
+ *  the evidence of 'explain question --json': the question, word for word
+ *  and in any language the embedding model knows, is linked to the
+ *  datamap, and the linked paths lead to working memory elements, each
+ *  with the score p of its link. The question is never translated.
  * =======================================================================
  */
 
@@ -27,8 +24,6 @@
 
 #include <nlohmann/json.hpp>
 
-#include <cstdint>
-#include <deque>
 #include <istream>
 #include <ostream>
 #include <string>
@@ -41,13 +36,10 @@ namespace soar {
 namespace mcp {
 
 struct Config {
-  std::string datamap_language = "en";
-  bool translate = false; /* language bridge: translate first */
-  double threshold = -1; /* minimum score of a link; below 0: the linker's default */
-  int top_k = 0; /* 0: the linker's default */
+  double threshold = -1; /* minimum score of a link; below 0: the default */
+  int top_k = 0;         /* datamap targets to link; 0: the default */
   bool all_states = false;
-  std::string linker = "lexical"; /* or "embedding" (needs model_dir) */
-  std::string model_dir;
+  std::string model_dir; /* empty: the kernel's SOAR_EMBEDDING_MODEL */
 };
 
 /* Free text as command-line words: no Soar tokenizer specials, no leading
@@ -69,20 +61,11 @@ private:
   void send(const nlohmann::json &message);
   void handle(const nlohmann::json &message);
   nlohmann::json call(const std::string &method, const nlohmann::json &params);
-  /* Server-to-client request; waits for its response */
-  nlohmann::json request(const std::string &method,
-                         const nlohmann::json &params);
-
-  std::string translate(const std::string &question,
-                        const std::string &language);
 
   sml::Agent *agent;
   Config config;
   std::istream &in;
   std::ostream &out;
-  std::deque<nlohmann::json> pending; /* requests read while waiting */
-  int64_t next_id = 1;
-  bool can_sample = false;
 };
 
 } // namespace mcp

@@ -114,10 +114,8 @@ public:
   bool DoExplainOperator(const std::string &name, bool json, int64_t last,
                          int64_t start, int64_t stop);
   bool DoExplainQuestion(const std::string &question,
-                         const std::string &datamapFile,
-                         const std::string &language, double threshold,
+                         const std::string &datamapFile, double threshold,
                          int topK, bool allStates, bool wmOnly,
-                         const std::string &linker,
                          const std::string &modelDir, bool json);
   bool DoGP(const std::string &productionString);
   bool DoHelp(const std::vector<std::string> &argv);

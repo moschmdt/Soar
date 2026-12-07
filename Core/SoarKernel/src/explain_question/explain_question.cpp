@@ -37,141 +37,7 @@ namespace {
 
 using json = nlohmann::json;
 
-/* Question and filler words that carry no concept to look up */
-const char *const STOPWORDS_EN[] = {
-    "a",       "about",  "after", "again",     "all",      "already", "also",
-    "am",      "an",     "and",   "any",       "anything", "are",     "as",
-    "at",      "be",     "been",  "before",    "being",    "both",    "but",
-    "by",      "can",    "could", "currently", "did",      "do",      "does",
-    "doing",   "ever",   "far",   "for",       "from",     "had",     "has",
-    "have",    "having", "here",  "how",       "i",        "if",      "in",
-    "into",    "is",     "it",    "its",       "just",     "let",     "many",
-    "me",      "more",   "most",  "much",      "my",       "myself",  "no",
-    "not",     "now",    "of",    "off",       "often",    "on",      "once",
-    "only",    "or",     "other", "our",       "out",      "over",    "own",
-    "right",   "so",     "some",  "something", "still",    "such",    "than",
-    "that",    "the",    "their", "them",      "then",     "there",   "these",
-    "they",    "this",   "those", "through",   "to",       "too",     "under",
-    "until",   "up",     "very",  "was",       "we",       "were",    "what",
-    "when",    "where",  "which", "while",     "who",      "whom",    "why",
-    "will",    "with",   "would", "yet",       "you",      "your",    "yours",
-    "yourself"};
-
-const char *const STOPWORDS_DE[] = {
-    "aber",    "alle",   "allem",  "allen",   "aller",   "alles",
-    "als",     "also",   "am",     "an",      "auch",    "auf",
-    "aus",     "bei",    "bin",    "bis",     "bisher",  "bist",
-    "da",      "dann",   "das",    "dass",    "dein",    "deine",
-    "deinem",  "deinen", "deiner", "dem",     "den",     "denn",
-    "der",     "des",    "die",    "dies",    "diese",   "diesem",
-    "diesen",  "dieser", "doch",   "du",      "durch",   "eigentlich",
-    "ein",     "eine",   "einem",  "einen",   "einer",   "es",
-    "etwas",   "für",    "gerade", "gibt",    "habe",    "haben",
-    "hast",    "hat",    "hatte",  "hier",    "ich",     "ihm",
-    "ihn",     "ihr",    "im",     "in",      "ist",     "ja",
-    "jetzt",   "kann",   "kannst", "mal",     "man",     "mein",
-    "meine",   "mich",   "mir",    "mit",     "nach",    "nicht",
-    "noch",    "nun",    "nur",    "ob",      "oder",    "oft",
-    "schon",   "sehr",   "sein",   "sich",    "sie",     "sind",
-    "so",      "um",     "und",    "uns",     "unter",   "viel",
-    "viele",   "vom",    "von",    "vor",     "war",     "warum",
-    "was",     "weil",   "welche", "welchem", "welchen", "welcher",
-    "welches", "wenn",   "wer",    "wie",     "wieso",   "wird",
-    "wirst",   "wo",     "woher",  "wohin",   "woran",   "worauf",
-    "wurde",   "zu",     "zum",    "zur",     "über"};
-
-/* Inflection endings tried when matching a word, longest first */
-const char *const SUFFIXES_EN[] = {"ing", "es", "ed", "s"};
-const char *const SUFFIXES_DE[] = {"en", "er", "es", "e", "n", "s"};
-
-const std::pair<const char *, const char *> CONTRACTIONS[] = {
-    {"n't", " not"}, {"'re", " are"},  {"'ve", " have"}, {"'ll", " will"},
-    {"'m", " am"},   {"'d", " would"}, {"'s", ""}};
-
-const std::set<std::string> &stopwords(const std::string &lang) {
-  static const std::set<std::string> en(std::begin(STOPWORDS_EN),
-                                        std::end(STOPWORDS_EN));
-  static const std::set<std::string> de(std::begin(STOPWORDS_DE),
-                                        std::end(STOPWORDS_DE));
-  static const std::set<std::string> none;
-  return lang == "en" ? en : (lang == "de" ? de : none);
-}
-
-std::vector<uint32_t> decode_utf8(const std::string &s) {
-  std::vector<uint32_t> cps;
-  for (size_t i = 0; i < s.size();) {
-    unsigned char c = static_cast<unsigned char>(s[i]);
-    int len = c < 0x80         ? 1
-              : (c >> 5) == 6  ? 2
-              : (c >> 4) == 14 ? 3
-              : (c >> 3) == 30 ? 4
-                               : 0;
-    if (len == 0 || i + len > s.size()) {
-      cps.push_back(0xFFFD);
-      i++;
-      continue;
-    }
-    uint32_t cp = len == 1 ? c : c & (0x7F >> len);
-    for (int k = 1; k < len; k++) {
-      cp = (cp << 6) | (static_cast<unsigned char>(s[i + k]) & 0x3F);
-    }
-    cps.push_back(cp);
-    i += len;
-  }
-  return cps;
-}
-
-void append_utf8(std::string &out, uint32_t cp) {
-  if (cp < 0x80) {
-    out += static_cast<char>(cp);
-  } else if (cp < 0x800) {
-    out += static_cast<char>(0xC0 | (cp >> 6));
-    out += static_cast<char>(0x80 | (cp & 0x3F));
-  } else if (cp < 0x10000) {
-    out += static_cast<char>(0xE0 | (cp >> 12));
-    out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
-    out += static_cast<char>(0x80 | (cp & 0x3F));
-  } else {
-    out += static_cast<char>(0xF0 | (cp >> 18));
-    out += static_cast<char>(0x80 | ((cp >> 12) & 0x3F));
-    out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
-    out += static_cast<char>(0x80 | (cp & 0x3F));
-  }
-}
-
-size_t length(const std::string &s) { return decode_utf8(s).size(); }
-
-/* The characters a word consists of: a-z, 0-9, ä, ö, ü, ß */
-bool is_word_char(uint32_t cp) {
-  return (cp >= 'a' && cp <= 'z') || (cp >= '0' && cp <= '9') || cp == 0xE4 ||
-         cp == 0xF6 || cp == 0xFC || cp == 0xDF;
-}
-
-void replace_all(std::string &s, const std::string &from,
-                 const std::string &to) {
-  for (size_t pos = s.find(from); pos != std::string::npos;
-       pos = s.find(from, pos + to.size())) {
-    s.replace(pos, from.size(), to);
-  }
-}
-
 double round4(double x) { return std::round(x * 10000.0) / 10000.0; }
-
-/* A datamap word and its hyphenated parts: fill-jug -> fill, fill-jug, jug */
-std::vector<std::string> parts(const std::string &word) {
-  std::set<std::string> out{word};
-  size_t start = 0;
-  for (size_t pos = 0; pos <= word.size(); pos++) {
-    if (pos == word.size() || word[pos] == '-') {
-      std::string part = word.substr(start, pos - start);
-      if (length(part) > 1) {
-        out.insert(part);
-      }
-      start = pos + 1;
-    }
-  }
-  return std::vector<std::string>(out.begin(), out.end());
-}
 
 /* Identifier a WME value points to; acceptable preferences print as "O2 +" */
 std::string target(const std::string &value) {
@@ -201,131 +67,6 @@ std::string path_string(const Path &path) {
 }
 
 } // namespace
-
-/* ---------- Question text ---------- */
-
-std::string to_lower(const std::string &text) {
-  std::string out;
-  for (uint32_t cp : decode_utf8(text)) {
-    if (cp >= 'A' && cp <= 'Z') {
-      cp += 32;
-    } else if (cp >= 0xC0 && cp <= 0xDE && cp != 0xD7) {
-      cp += 0x20; /* Latin-1 capitals */
-    }
-    append_utf8(out, cp);
-  }
-  return out;
-}
-
-std::vector<std::string> tokens(const std::string &text) {
-  std::string s = to_lower(text);
-  replace_all(s, "\xE2\x80\x99", "'"); /* right single quotation mark */
-  for (const auto &c : CONTRACTIONS) {
-    replace_all(s, c.first, c.second);
-  }
-  std::vector<uint32_t> cps = decode_utf8(s);
-  std::vector<std::string> words;
-  size_t i = 0;
-  while (i < cps.size()) {
-    if (!is_word_char(cps[i])) {
-      i++;
-      continue;
-    }
-    std::string word;
-    while (i < cps.size()) {
-      if (is_word_char(cps[i])) {
-        append_utf8(word, cps[i++]);
-      } else if (cps[i] == '-' && i + 1 < cps.size() &&
-                 is_word_char(cps[i + 1])) {
-        append_utf8(word, cps[i++]);
-      } else {
-        break;
-      }
-    }
-    words.push_back(word);
-  }
-  return words;
-}
-
-std::string detect_language(const std::string &text) {
-  int de = 0;
-  int en = 0;
-  for (const auto &w : tokens(text)) {
-    de += stopwords("de").count(w);
-    en += stopwords("en").count(w);
-  }
-  for (uint32_t cp : decode_utf8(to_lower(text))) {
-    de += (cp == 0xE4 || cp == 0xF6 || cp == 0xFC || cp == 0xDF);
-  }
-  return de > en ? "de" : "en";
-}
-
-std::vector<std::string> extract_concepts(const std::string &text,
-                                          const std::string &lang) {
-  std::vector<std::string> out;
-  for (const auto &w : tokens(text)) {
-    bool digits = std::all_of(w.begin(), w.end(),
-                              [](char c) { return c >= '0' && c <= '9'; });
-    if (stopwords(lang).count(w) || digits || length(w) < 2 ||
-        std::find(out.begin(), out.end(), w) != out.end()) {
-      continue;
-    }
-    out.push_back(w);
-  }
-  return out;
-}
-
-std::vector<std::string> word_forms(const std::string &word,
-                                    const std::string &lang) {
-  std::vector<std::string> forms{word};
-  std::vector<std::string> suffixes;
-  if (lang == "en") {
-    suffixes.assign(std::begin(SUFFIXES_EN), std::end(SUFFIXES_EN));
-  } else if (lang == "de") {
-    suffixes.assign(std::begin(SUFFIXES_DE), std::end(SUFFIXES_DE));
-  }
-  size_t len = length(word);
-  for (const auto &suffix : suffixes) {
-    if (word.size() >= suffix.size() &&
-        word.compare(word.size() - suffix.size(), suffix.size(), suffix) == 0 &&
-        len >= suffix.size() + 3) {
-      forms.push_back(word.substr(0, word.size() - suffix.size()));
-    }
-  }
-  return forms;
-}
-
-NGrams ngrams(const std::string &text, size_t n) {
-  std::vector<uint32_t> cps = decode_utf8("#" + text + "#");
-  NGrams grams;
-  for (size_t i = 0; i + n <= cps.size(); i++) {
-    std::string gram;
-    for (size_t k = i; k < i + n; k++) {
-      append_utf8(gram, cps[k]);
-    }
-    grams[gram]++;
-  }
-  return grams;
-}
-
-double cosine(const NGrams &a, const NGrams &b) {
-  int64_t dot = 0;
-  int64_t na = 0;
-  int64_t nb = 0;
-  for (const auto &kv : a) {
-    auto it = b.find(kv.first);
-    if (it != b.end()) {
-      dot += static_cast<int64_t>(kv.second) * it->second;
-    }
-    na += static_cast<int64_t>(kv.second) * kv.second;
-  }
-  for (const auto &kv : b) {
-    nb += static_cast<int64_t>(kv.second) * kv.second;
-  }
-  double norm =
-      std::sqrt(static_cast<double>(na)) * std::sqrt(static_cast<double>(nb));
-  return norm != 0.0 ? static_cast<double>(dot) / norm : 0.0;
-}
 
 /* ---------- Datamap ---------- */
 
@@ -392,7 +133,6 @@ bool Datamap::parse(const std::string &json_text, int max_depth,
   walk(root, Path(), std::set<std::string>{root});
 
   items.clear();
-  terms.clear();
   for (const auto &kv : merged) {
     items.push_back({kv.first,
                      std::vector<std::string>(kv.second.choices.begin(),
@@ -400,99 +140,10 @@ bool Datamap::parse(const std::string &json_text, int max_depth,
                      std::vector<std::string>(kv.second.comments.begin(),
                                               kv.second.comments.end())});
   }
-  for (size_t i = 0; i < items.size(); i++) {
-    const DatamapItem &item = items[i];
-    for (const auto &w : parts(item.path.back())) {
-      terms.push_back({w, "attribute", i, false, ""});
-    }
-    for (const auto &c : item.choices) {
-      for (const auto &w : parts(c)) {
-        terms.push_back({w, "value", i, true, c});
-      }
-    }
-    for (const auto &c : item.comments) {
-      for (const auto &w : tokens(c)) {
-        terms.push_back({w, "comment", i, false, ""});
-      }
-    }
-  }
   return true;
 }
 
 /* ---------- Matching and query ---------- */
-
-std::vector<Mapping> match(const std::vector<std::string> &concepts,
-                           const Datamap &datamap, const std::string &lang,
-                           double threshold, int top_k) {
-  using Key = std::pair<std::string, std::string>; /* text, kind */
-  std::vector<Key> keys;
-  std::map<Key, std::vector<const Term *>> grouped;
-  for (const auto &t : datamap.terms) {
-    Key key{t.text, t.kind};
-    if (!grouped.count(key)) {
-      keys.push_back(key);
-    }
-    grouped[key].push_back(&t);
-  }
-  std::map<Key, NGrams> vectors;
-  for (const auto &key : keys) {
-    vectors[key] = ngrams(key.first);
-  }
-
-  std::vector<Mapping> mappings;
-  for (const auto &word : concepts) {
-    std::vector<NGrams> forms;
-    for (const auto &f : word_forms(word, lang)) {
-      forms.push_back(ngrams(f));
-    }
-    /* rounded, so that float noise cannot break a tie */
-    std::vector<std::pair<double, Key>> scored;
-    std::set<double, std::greater<double>> levels;
-    for (const auto &key : keys) {
-      double best = 0.0;
-      for (const auto &f : forms) {
-        best = std::max(best, cosine(f, vectors[key]));
-      }
-      double s = round4(best);
-      scored.push_back({s, key});
-      if (s >= threshold) {
-        levels.insert(s);
-      }
-    }
-    std::set<double> kept;
-    for (double s : levels) {
-      if (static_cast<int>(kept.size()) >= top_k) {
-        break;
-      }
-      kept.insert(s);
-    }
-    std::vector<std::pair<double, Key>> selected;
-    for (const auto &sk : scored) {
-      if (kept.count(sk.first)) {
-        selected.push_back(sk);
-      }
-    }
-    std::sort(selected.begin(), selected.end());
-    for (const auto &sk : selected) {
-      std::set<std::tuple<Path, bool, std::string>> targets;
-      for (const Term *t : grouped[sk.second]) {
-        targets.insert({datamap.items[t->item].path, t->has_value, t->value});
-      }
-      Mapping m{word, sk.second.first, sk.first, sk.second.second, {}};
-      for (const auto &tg : targets) {
-        m.targets.push_back(
-            {std::get<0>(tg), std::get<1>(tg), std::get<2>(tg)});
-      }
-      mappings.push_back(m);
-    }
-  }
-  std::stable_sort(
-      mappings.begin(), mappings.end(), [](const Mapping &a, const Mapping &b) {
-        return std::make_tuple(-a.score, a.question_term, a.datamap_term) <
-               std::make_tuple(-b.score, b.question_term, b.datamap_term);
-      });
-  return mappings;
-}
 
 std::vector<QueryPath> build_query(const std::vector<Mapping> &mappings) {
   using Key = std::tuple<Path, bool, std::string>;
@@ -779,27 +430,6 @@ std::vector<production *> all_rules(agent *thisAgent) {
   return rules;
 }
 
-/* The words of a rule name: its '*'-separated parts and their hyphenated
-   parts, lower-cased */
-std::set<std::string> rule_words(const std::string &name) {
-  std::set<std::string> words;
-  size_t start = 0;
-  for (size_t pos = 0; pos <= name.size(); pos++) {
-    if (pos == name.size() || name[pos] == '*') {
-      for (const auto &w : parts(to_lower(name.substr(start, pos - start)))) {
-        bool digits = std::all_of(w.begin(), w.end(), [](char c) {
-          return (c >= '0' && c <= '9') || c == '-';
-        });
-        if (length(w) > 1 && !digits) {
-          words.insert(w);
-        }
-      }
-      start = pos + 1;
-    }
-  }
-  return words;
-}
-
 /* Access to the recorded operator decisions */
 class DecisionLog {
 public:
@@ -1030,75 +660,6 @@ void operator_evidence(agent *thisAgent, const WorkingMemoryIndex &wm,
   }
 }
 
-/* Rules whose name the question's concepts match */
-json rule_evidence(agent *thisAgent, const std::vector<std::string> &concepts,
-                   const std::string &lang, const Options &options,
-                   Evidence &ev) {
-  std::map<std::string, std::vector<const production *>> by_word;
-  for (const production *p : all_rules(thisAgent)) {
-    for (const auto &w : rule_words(rule_name(p))) {
-      by_word[w].push_back(p);
-    }
-  }
-  std::vector<std::string> words;
-  std::map<std::string, NGrams> vectors;
-  for (const auto &kv : by_word) {
-    if (static_cast<int>(kv.second.size()) <= options.max_rules_per_term) {
-      words.push_back(kv.first);
-      vectors[kv.first] = ngrams(kv.first);
-    }
-  }
-
-  json mappings = json::array();
-  for (const auto &word : concepts) {
-    std::vector<NGrams> forms;
-    for (const auto &f : word_forms(word, lang)) {
-      forms.push_back(ngrams(f));
-    }
-    std::vector<std::pair<double, std::string>> scored;
-    std::set<double, std::greater<double>> levels;
-    for (const auto &w : words) {
-      double best = 0.0;
-      for (const auto &f : forms) {
-        best = std::max(best, cosine(f, vectors[w]));
-      }
-      double s = round4(best);
-      scored.push_back({s, w});
-      if (s >= options.threshold) {
-        levels.insert(s);
-      }
-    }
-    std::set<double> kept;
-    for (double s : levels) {
-      if (static_cast<int>(kept.size()) >= options.top_k) {
-        break;
-      }
-      kept.insert(s);
-    }
-    std::sort(scored.begin(), scored.end(),
-              [](const std::pair<double, std::string> &a,
-                 const std::pair<double, std::string> &b) {
-                return std::make_tuple(-a.first, a.second) <
-                       std::make_tuple(-b.first, b.second);
-              });
-    for (const auto &sw : scored) {
-      if (!kept.count(sw.first)) {
-        continue;
-      }
-      json names = json::array();
-      for (const production *p : by_word[sw.second]) {
-        names.push_back(rule_name(p));
-        add_rule(ev, p, "rule", sw.first);
-      }
-      mappings.push_back({{"question_term", word},
-                          {"rule_term", sw.second},
-                          {"score", sw.first},
-                          {"rules", names}});
-    }
-  }
-  return mappings;
-}
-
 /* ---------- Embedding linker ---------- */
 
 std::string spaced(std::string s) {
@@ -1184,8 +745,7 @@ std::vector<Mapping> match_embedding(SentenceEmbedder &embedder,
     if (c.score < threshold) {
       break;
     }
-    mappings.push_back({question,
-                        c.doc,
+    mappings.push_back({c.doc,
                         c.score,
                         c.kind,
                         {{std::get<0>(tg), std::get<1>(tg), std::get<2>(tg)}}});
@@ -1219,12 +779,11 @@ std::string rule_document(const std::string &name) {
 }
 
 /* The rule_top_k rule documents that the whole question resembles most, and
-   the rules behind them. A document that many rules share says nothing
-   specific, as for the lexical linker, and is skipped. */
-json rule_evidence_embedding(agent *thisAgent, SentenceEmbedder &embedder,
-                             const std::string &question,
-                             const Options &options, Evidence &ev,
-                             std::string &error) {
+   the rules behind them. A document that more than max_rules_per_term rules
+   share says nothing specific and is skipped. */
+json rule_evidence(agent *thisAgent, SentenceEmbedder &embedder,
+                   const std::string &question, const Options &options,
+                   Evidence &ev, std::string &error) {
   json mappings = json::array();
   std::map<std::string, std::vector<const production *>> by_document;
   for (const production *p : all_rules(thisAgent)) {
@@ -1268,8 +827,7 @@ json rule_evidence_embedding(agent *thisAgent, SentenceEmbedder &embedder,
       names.push_back(rule_name(p));
       add_rule(ev, p, "rule", scored[i].score);
     }
-    mappings.push_back({{"question_term", question},
-                        {"rule_term", docs[scored[i].doc]},
+    mappings.push_back({{"rule_term", docs[scored[i].doc]},
                         {"score", scored[i].score},
                         {"rules", names}});
   }
@@ -1551,10 +1109,8 @@ void episode_evidence(agent *thisAgent, const std::vector<QueryPath> &query,
 /* The long-term identifiers the question resembles most, with what they hold.
    The datamap does not describe them, so each is a document of its own: its
    attributes and constant values. It only reads. */
-json semantic_evidence(agent *thisAgent, SentenceEmbedder *embedder,
-                       const std::string &question,
-                       const std::vector<std::string> &concepts,
-                       const std::string &lang, const Options &options,
+json semantic_evidence(agent *thisAgent, SentenceEmbedder &embedder,
+                       const std::string &question, const Options &options,
                        Evidence &ev, std::string &error) {
   json mappings = json::array();
   if (options.memory_top_k <= 0 || !thisAgent->SMem->enabled()) {
@@ -1562,7 +1118,7 @@ json semantic_evidence(agent *thisAgent, SentenceEmbedder *embedder,
   }
   thisAgent->SMem->attach();
   struct Lti {
-    std::string name, document, term;
+    std::string name, document;
     std::vector<std::pair<std::string, std::string>> augmentations;
     double score;
   };
@@ -1587,40 +1143,16 @@ json semantic_evidence(agent *thisAgent, SentenceEmbedder *embedder,
   if (ltis.empty()) {
     return mappings;
   }
-  if (embedder) {
-    std::vector<std::string> texts{question};
-    for (const auto &l : ltis) {
-      texts.push_back(l.document);
-    }
-    auto vectors = embedder->embed(texts, error);
-    if (vectors.size() != texts.size()) {
-      return mappings;
-    }
-    for (size_t d = 0; d < ltis.size(); d++) {
-      ltis[d].score = dot(vectors[0], vectors[1 + d]);
-      ltis[d].term = question;
-    }
-  } else {
-    for (auto &l : ltis) {
-      std::istringstream words(to_lower(l.document));
-      std::vector<NGrams> terms;
-      std::string word;
-      while (words >> word) {
-        terms.push_back(ngrams(word));
-      }
-      for (const auto &concept_word : concepts) {
-        for (const auto &form : word_forms(concept_word, lang)) {
-          NGrams grams = ngrams(form);
-          for (const auto &term : terms) {
-            double s = cosine(grams, term);
-            if (s > l.score) {
-              l.score = s;
-              l.term = concept_word;
-            }
-          }
-        }
-      }
-    }
+  std::vector<std::string> texts{question};
+  for (const auto &l : ltis) {
+    texts.push_back(l.document);
+  }
+  auto vectors = embedder.embed(texts, error);
+  if (vectors.size() != texts.size()) {
+    return mappings;
+  }
+  for (size_t d = 0; d < ltis.size(); d++) {
+    ltis[d].score = dot(vectors[0], vectors[1 + d]);
   }
   std::stable_sort(ltis.begin(), ltis.end(), [](const Lti &a, const Lti &b) {
     return round4(a.score) > round4(b.score);
@@ -1639,10 +1171,8 @@ json semantic_evidence(agent *thisAgent, SentenceEmbedder *embedder,
               {"value", a.second}},
              "smem", score);
     }
-    mappings.push_back({{"question_term", l.term},
-                        {"lti", l.name},
-                        {"document", l.document},
-                        {"score", score}});
+    mappings.push_back(
+        {{"lti", l.name}, {"document", l.document}, {"score", score}});
   }
   return mappings;
 }
@@ -1851,9 +1381,10 @@ json retrieve(agent *thisAgent, const std::string &question,
               const std::string &datamap_json, const Options &requested) {
   Options options = requested;
   if (options.threshold < 0) {
-    options.threshold = options.linker == "embedding"
-                            ? DEFAULT_THRESHOLD_EMBEDDING
-                            : DEFAULT_THRESHOLD_LEXICAL;
+    options.threshold = DEFAULT_THRESHOLD;
+  }
+  if (options.top_k <= 0) {
+    options.top_k = DEFAULT_TOP_K;
   }
   Datamap datamap;
   std::string error;
@@ -1861,39 +1392,23 @@ json retrieve(agent *thisAgent, const std::string &question,
     return json{{"error", error}};
   }
 
-  std::string lang =
-      options.language.empty() ? detect_language(question) : options.language;
-  const bool embedding = options.linker == "embedding";
-  if (!embedding && options.linker != "lexical") {
-    return json{{"error", "The linker is either 'lexical' or 'embedding'."}};
+  std::string dir = options.model_dir;
+  if (dir.empty() && std::getenv("SOAR_EMBEDDING_MODEL")) {
+    dir = std::getenv("SOAR_EMBEDDING_MODEL");
   }
-  std::vector<std::string> concepts;
-  std::vector<Mapping> mappings;
-  SentenceEmbedder *embedder = nullptr;
+  if (dir.empty()) {
+    return json{{"error", "explain question needs the embedding model: "
+                          "--model <dir> or SOAR_EMBEDDING_MODEL."}};
+  }
   error.clear();
-  if (embedding) {
-    std::string dir = options.model_dir;
-    if (dir.empty() && std::getenv("SOAR_EMBEDDING_MODEL")) {
-      dir = std::getenv("SOAR_EMBEDDING_MODEL");
-    }
-    if (dir.empty()) {
-      return json{{"error", "The embedding linker needs a model directory: "
-                            "--model <dir> or SOAR_EMBEDDING_MODEL."}};
-    }
-    embedder = SentenceEmbedder::open(dir, error);
-    if (!embedder) {
-      return json{{"error", error}};
-    }
-    concepts = {question};
-    mappings = match_embedding(*embedder, question, datamap, options.threshold,
-                               options.top_k > 0 ? options.top_k : 5, error);
-    if (!error.empty()) {
-      return json{{"error", error}};
-    }
-  } else {
-    concepts = extract_concepts(question, lang);
-    mappings = match(concepts, datamap, lang, options.threshold,
-                     options.top_k > 0 ? options.top_k : 1);
+  SentenceEmbedder *embedder = SentenceEmbedder::open(dir, error);
+  if (!embedder) {
+    return json{{"error", error}};
+  }
+  std::vector<Mapping> mappings = match_embedding(
+      *embedder, question, datamap, options.threshold, options.top_k, error);
+  if (!error.empty()) {
+    return json{{"error", error}};
   }
   std::vector<QueryPath> query = build_query(mappings);
 
@@ -1938,20 +1453,14 @@ json retrieve(agent *thisAgent, const std::string &question,
     json path_items = ev.items;
     provenance_evidence(thisAgent, wm, path_items, ev);
     operator_evidence(thisAgent, wm, log, mappings, ev);
-    if (embedding) {
-      rule_mappings =
-          rule_evidence_embedding(thisAgent, *embedder, question, options, ev, error);
-      if (!error.empty()) {
-        return json{{"error", error}};
-      }
-    } else {
-      Options lexical = options;
-      lexical.top_k = options.top_k > 0 ? options.top_k : 1;
-      rule_mappings = rule_evidence(thisAgent, concepts, lang, lexical, ev);
+    rule_mappings =
+        rule_evidence(thisAgent, *embedder, question, options, ev, error);
+    if (!error.empty()) {
+      return json{{"error", error}};
     }
     episode_evidence(thisAgent, query, options, ev);
-    smem_mappings = semantic_evidence(thisAgent, embedder, question, concepts, lang,
-                                      options, ev, error);
+    smem_mappings =
+        semantic_evidence(thisAgent, *embedder, question, options, ev, error);
     if (!error.empty()) {
       return json{{"error", error}};
     }
@@ -1960,9 +1469,6 @@ json retrieve(agent *thisAgent, const std::string &question,
 
   json out;
   out["question"] = question;
-  out["language"] = lang;
-  out["concepts"] = concepts;
-  out["linker"] = options.linker;
   out["mappings"] = json::array();
   for (const auto &m : mappings) {
     json targets = json::array();
@@ -1970,8 +1476,7 @@ json retrieve(agent *thisAgent, const std::string &question,
       targets.push_back(
           {path_json(t.path), t.has_value ? json(t.value) : json(nullptr)});
     }
-    out["mappings"].push_back({{"question_term", m.question_term},
-                               {"datamap_term", m.datamap_term},
+    out["mappings"].push_back({{"datamap_term", m.datamap_term},
                                {"score", m.score},
                                {"kind", m.kind},
                                {"targets", targets}});
@@ -1992,19 +1497,14 @@ json retrieve(agent *thisAgent, const std::string &question,
 
 std::string format_retrieval(const json &result) {
   std::ostringstream s;
-  s << "Concepts (" << result.value("language", "") << "):";
-  for (const auto &c : result["concepts"]) {
-    s << " " << c.get<std::string>();
-  }
-  s << "\n";
+  s << "Question: " << result.value("question", "") << "\n";
   if (result["mappings"].empty() && result["rule_mappings"].empty()) {
-    s << "No datamap term or rule name matches the question.\n";
+    s << "No datamap item or rule name reaches the threshold.\n";
   }
   if (!result["mappings"].empty()) {
     s << "Mappings:\n";
     for (const auto &m : result["mappings"]) {
-      s << "  " << m["question_term"].get<std::string>() << " -> "
-        << m["datamap_term"].get<std::string>() << " ("
+      s << "  " << m["datamap_term"].get<std::string>() << " ("
         << m["kind"].get<std::string>() << ", " << m["score"].get<double>()
         << "):";
       for (const auto &t : m["targets"]) {
@@ -2019,9 +1519,8 @@ std::string format_retrieval(const json &result) {
   if (!result["rule_mappings"].empty()) {
     s << "Rule names:\n";
     for (const auto &m : result["rule_mappings"]) {
-      s << "  " << m["question_term"].get<std::string>() << " -> "
-        << m["rule_term"].get<std::string>() << " (" << m["score"].get<double>()
-        << "): " << m["rules"].size() << " rules\n";
+      s << "  " << m["rule_term"].get<std::string>() << " ("
+        << m["score"].get<double>() << "): " << m["rules"].size() << " rules\n";
     }
   }
   static const char *const sections[][2] = {

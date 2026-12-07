@@ -1,8 +1,10 @@
 #include <gtest/gtest.h>
 
+#include "embedding_linker.h"
 #include "mcp_server.h"
 #include "sml_Client.h"
 
+#include <cstdlib>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -106,52 +108,41 @@ TEST_F(SoarMcpTest, InitializeAndListTools) {
   EXPECT_EQ(tools[0]["annotations"]["readOnlyHint"], true);
 }
 
+/* Needs the bge-m3 model directory in SOAR_EMBEDDING_MODEL and a build with
+   ONNX Runtime */
 TEST_F(SoarMcpTest, AskReturnsWmes) {
-  auto sent = Serve({Initialize(), Ask("How much water is in the jugs?")});
-  const json &result = Reply(sent, 101)["result"];
-  ASSERT_EQ(result["isError"], false) << result.dump();
+  if (!std::getenv("SOAR_EMBEDDING_MODEL") ||
+      !soar::explain::SentenceEmbedder::compiled_in()) {
+    GTEST_SKIP() << "Needs SOAR_EMBEDDING_MODEL and a build with ONNXRUNTIME.";
+  }
+  /* in German: the question goes to the kernel word for word */
+  auto sent = Serve({Initialize({{"sampling", json::object()}}),
+                     Ask("Wie viel Wasser ist in den Krügen?")});
+  ASSERT_EQ(sent.size(), 2u) << "no request to the client, no translation";
+  const json &reply = Reply(sent, 101);
+  ASSERT_TRUE(reply.contains("result")) << reply.dump();
+  const json &result = reply["result"];
+  ASSERT_EQ(result.value("isError", true), false) << result.dump();
   const json &s = result["structuredContent"];
-  EXPECT_EQ(s["language"], "en");
-  EXPECT_EQ(s["translated"], false);
+  EXPECT_EQ(s["question"], "Wie viel Wasser ist in den Krügen?");
+  EXPECT_FALSE(s["mappings"].empty());
+  /* value(): decisions, statistics and other context elements have no attr,
+     and operator[] on a missing key of a const json is undefined */
   bool contents = false;
   for (const auto &w : s["results"]) {
-    contents |= w["attr"] == "contents" && w["value"] == "3";
+    contents |=
+        w.value("attr", "") == "contents" && w.value("value", "") == "3";
   }
   EXPECT_TRUE(contents) << s.dump();
 }
 
-TEST_F(SoarMcpTest, TranslatesThroughSampling) {
+TEST_F(SoarMcpTest, AFailedQuestionIsAToolError) {
   soar::mcp::Config config;
-  config.translate = true;
-  json sampled = {
-      {"jsonrpc", "2.0"},
-      {"id", 1},
-      {"result",
-       {{"role", "assistant"},
-        {"content",
-         {{"type", "text"}, {"text", "How much water is in the jugs?"}}},
-        {"model", "scripted"}}}};
-  json ping = {{"jsonrpc", "2.0"}, {"id", 7}, {"method", "ping"}};
-  auto sent = Serve({Initialize({{"sampling", json::object()}}),
-                     Ask("Wie viel Wasser ist in den Krügen?"), ping, sampled},
-                    config);
-  ASSERT_EQ(sent[1]["method"], "sampling/createMessage");
-  EXPECT_TRUE(Reply(sent, 7).contains("result"))
-      << "pings are answered while waiting";
-  const json &s = Reply(sent, 101)["result"]["structuredContent"];
-  EXPECT_EQ(s["language"], "de");
-  EXPECT_EQ(s["translated"], true);
-  EXPECT_EQ(s["question_en"], "How much water is in the jugs?");
-  EXPECT_FALSE(s["results"].empty());
-}
-
-TEST_F(SoarMcpTest, NoTranslationWithoutTheClientCapability) {
-  soar::mcp::Config config;
-  config.translate = true;
+  config.model_dir = "/nonexistent/model";
   auto sent =
-      Serve({Initialize(), Ask("Wie viel Wasser ist in den Krügen?")}, config);
-  EXPECT_EQ(Reply(sent, 101)["result"]["structuredContent"]["translated"],
-            false);
+      Serve({Initialize(), Ask("How much water is in the jugs?")}, config);
+  const json &result = Reply(sent, 101)["result"];
+  EXPECT_EQ(result["isError"], true) << result.dump();
 }
 
 TEST_F(SoarMcpTest, ProtocolErrors) {

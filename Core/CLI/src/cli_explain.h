@@ -30,10 +30,9 @@ public:
     cli::Options opt;
     OptionsData optionsData[] = {
         {'j', "json", OPTARG_NONE},          {'a', "all", OPTARG_NONE},
-        {'d', "datamap", OPTARG_REQUIRED},   {'l', "language", OPTARG_REQUIRED},
+        {'d', "datamap", OPTARG_REQUIRED},   {'m', "model", OPTARG_REQUIRED},
         {'t', "threshold", OPTARG_REQUIRED}, {'k', "top-k", OPTARG_REQUIRED},
         {'s', "scope", OPTARG_REQUIRED},     {'w', "wm-only", OPTARG_NONE},
-        {'r', "linker", OPTARG_REQUIRED},    {'m', "model", OPTARG_REQUIRED},
         {'n', "last", OPTARG_REQUIRED},      {'b', "start", OPTARG_REQUIRED},
         {'e', "stop", OPTARG_REQUIRED},      {0, 0, OPTARG_NONE}};
 
@@ -41,9 +40,8 @@ public:
     bool all_flag = false;
     bool question_option = false;
     bool wm_only = false;
-    std::string datamap_file, language, scope = "top", linker = "lexical",
-        model_dir;
-    double threshold = -1; /* the linker's default */
+    std::string datamap_file, scope = "top", model_dir;
+    double threshold = -1; /* the default */
     int top_k = 0;
     /* explain operator: which recorded decisions to show */
     bool window_option = false;
@@ -70,10 +68,6 @@ public:
         datamap_file = opt.GetOptionArgument();
         question_option = true;
         break;
-      case 'l':
-        language = opt.GetOptionArgument();
-        question_option = true;
-        break;
       case 't':
         if (!from_string(threshold, opt.GetOptionArgument()) || threshold < 0 ||
             threshold > 1) {
@@ -89,13 +83,6 @@ public:
         break;
       case 'w':
         wm_only = true;
-        question_option = true;
-        break;
-      case 'r':
-        linker = opt.GetOptionArgument();
-        if (linker != "lexical" && linker != "embedding") {
-          return cli.SetError("--linker is either 'lexical' or 'embedding'.");
-        }
         question_option = true;
         break;
       case 'm':
@@ -150,18 +137,17 @@ public:
       if (question.empty()) {
         return cli.SetError(
             "Please give the question. Usage: explain question [--json] "
-            "[--datamap <file>] [--language en|de] [--threshold <x>] "
-            "[--top-k <n>] [--scope top|all] [--wm-only] "
-            "[--linker lexical|embedding] [--model <dir>] <question>");
+            "[--datamap <file>] [--threshold <x>] [--top-k <n>] "
+            "[--scope top|all] [--wm-only] [--model <dir>] <question>");
       }
-      return cli.DoExplainQuestion(question, datamap_file, language, threshold,
-                                   top_k, scope == "all", wm_only, linker,
-                                   model_dir, json_flag);
+      return cli.DoExplainQuestion(question, datamap_file, threshold, top_k,
+                                   scope == "all", wm_only, model_dir,
+                                   json_flag);
     }
     if (question_option) {
-      return cli.SetError("Options --datamap, --language, --threshold, "
-                          "--top-k, --scope, --wm-only, --linker and --model "
-                          "are only valid with 'explain question'.");
+      return cli.SetError("Options --datamap, --threshold, --top-k, --scope, "
+                          "--wm-only and --model are only valid with "
+                          "'explain question'.");
     }
 
     if (num_args > 1) {

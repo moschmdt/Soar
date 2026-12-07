@@ -5,7 +5,6 @@
 
 #include "mcp_server.h"
 
-#include "explain_question.h"
 #include "sml_Client.h"
 
 #include <algorithm>
@@ -34,10 +33,6 @@ std::string trim(const std::string &s) {
   size_t b = s.find_first_not_of(" \t\r\n");
   size_t e = s.find_last_not_of(" \t\r\n");
   return b == std::string::npos ? "" : s.substr(b, e - b + 1);
-}
-
-std::string language_name(const std::string &code) {
-  return code == "en" ? "English" : code == "de" ? "German" : code;
 }
 
 json tool_definition() {
@@ -97,11 +92,6 @@ Server::Server(sml::Agent *agent, Config config, std::istream &in,
     : agent(agent), config(config), in(in), out(out) {}
 
 bool Server::read(json &message) {
-  if (!pending.empty()) {
-    message = pending.front();
-    pending.pop_front();
-    return true;
-  }
   std::string line;
   while (std::getline(in, line)) {
     if (trim(line).empty()) {
@@ -151,8 +141,6 @@ void Server::handle(const json &message) {
 
 json Server::call(const std::string &method, const json &params) {
   if (method == "initialize") {
-    json caps = params.value("capabilities", json::object());
-    can_sample = caps.contains("sampling");
     std::string version = params.value("protocolVersion", "");
     if (std::find(std::begin(PROTOCOL_VERSIONS), std::end(PROTOCOL_VERSIONS),
                   version) == std::end(PROTOCOL_VERSIONS)) {
@@ -197,92 +185,20 @@ json Server::call(const std::string &method, const json &params) {
   throw RpcError(-32601, "Method not found: " + method);
 }
 
-json Server::request(const std::string &method, const json &params) {
-  int64_t id = next_id++;
-  send(
-      {{"jsonrpc", "2.0"}, {"id", id}, {"method", method}, {"params", params}});
-  std::string line;
-  while (std::getline(in, line)) {
-    if (trim(line).empty()) {
-      continue;
-    }
-    json message = json::parse(line, nullptr, false);
-    if (message.is_discarded() || !message.is_object()) {
-      send(error_response(nullptr, -32700, "Parse error"));
-      continue;
-    }
-    if (message.contains("method")) {
-      if (message["method"] == "ping" && message.contains("id")) {
-        send({{"jsonrpc", "2.0"},
-              {"id", message["id"]},
-              {"result", json::object()}});
-      } else if (message.contains("id")) {
-        pending.push_back(message); /* answered after the current request */
-      }
-      continue;
-    }
-    if (message.value("id", json()) == json(id)) {
-      if (message.contains("error")) {
-        throw std::runtime_error("The client could not answer " + method +
-                                 ": " + message["error"].dump());
-      }
-      return message.value("result", json::object());
-    }
-  }
-  throw std::runtime_error("The input ended while waiting for " + method + ".");
-}
-
-std::string Server::translate(const std::string &question,
-                              const std::string &language) {
-  json params = {
-      {"messages",
-       json::array(
-           {{{"role", "user"},
-             {"content",
-              {{"type", "text"},
-               {"text",
-                "Translate this question from " + language_name(language) +
-                    " into " + language_name(config.datamap_language) +
-                    ". Reply with the translation only.\n\n" + question}}}}})},
-      {"systemPrompt", "You translate questions for a database lookup. Keep "
-                       "every name and number. Reply with the translation "
-                       "only."},
-      {"temperature", 0},
-      {"maxTokens", 200}};
-  json result = request("sampling/createMessage", params);
-  if (!result.contains("content") ||
-      result["content"].value("type", "") != "text") {
-    throw std::runtime_error("The translation came back without text.");
-  }
-  return trim(result["content"].value("text", ""));
-}
-
 json Server::ask(const std::string &question) {
-  std::string language = soar::explain::detect_language(question);
-  std::string question_en = question;
-  bool translated = false;
-  if (config.translate && language != config.datamap_language && can_sample) {
-    question_en = translate(question, language);
-    translated = true;
-  }
-
   std::ostringstream cmd;
   cmd << "explain question --json";
   if (config.threshold >= 0) {
     cmd << " --threshold " << config.threshold;
   }
-  cmd << " --scope " << (config.all_states ? "all" : "top") << " --linker "
-      << config.linker;
+  cmd << " --scope " << (config.all_states ? "all" : "top");
   if (config.top_k > 0) {
     cmd << " --top-k " << config.top_k;
   }
   if (!config.model_dir.empty()) {
     cmd << " --model {" << config.model_dir << "}";
   }
-  if (translated) {
-    cmd << " --language " << config.datamap_language;
-  }
-  cmd << " " << cli_words(question_en);
+  cmd << " " << cli_words(question);
   std::string output = agent->ExecuteCommandLine(cmd.str().c_str());
   if (!agent->GetLastCommandLineResult()) {
     throw std::runtime_error("explain question failed: " + output);
@@ -292,10 +208,6 @@ json Server::ask(const std::string &question) {
     throw std::runtime_error("explain question returned no JSON: " + output);
   }
   return {{"question", question},
-          {"language", language},
-          {"translated", translated},
-          {"question_en", question_en},
-          {"concepts", retrieval["concepts"]},
           {"mappings", retrieval["mappings"]},
           {"rule_mappings", retrieval["rule_mappings"]},
           {"smem_mappings", retrieval["smem_mappings"]},

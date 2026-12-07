@@ -2,21 +2,23 @@
 
 `explain question` answers a natural-language question with evidence from the agent: working memory elements (WMEs), operator decisions with their candidates and preferences, rules and their firing counts, run statistics, earlier episodes and facts from semantic memory. `soar-mcp` offers the same through the Model Context Protocol (MCP). An LLM client can then ask the agent questions and answer from what the agent actually holds, not from what the LLM assumes.
 
-## How the matching works
+## How the linking works
 
-1. The question is split into words. Question and filler words ("what", "is", "the", "wie", "ist", …) are dropped; contractions such as "haven't" are expanded first. What remains are the **concepts**.
-2. Each concept is compared with the **terms** of the agent's VisualSoar datamap: attribute names, their hyphenated parts (`fill-jug` gives `fill` and `jug`), enumeration values and the words of datamap comments. The **alignment score** is the cosine similarity of the character trigrams of the two words, after common inflection endings are removed ("jugs" matches `jug` with 1.0). For each concept, the best-scoring terms at or above the threshold become **mappings**.
-3. Each mapping points to the datamap paths its term occurs at (`jug.contents`, `operator.fill-jug.contents`, …). An enumeration value filters the path's last WME (`operator.name = fill`).
+The question is linked to the datamap with a multilingual sentence-embedding model, [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3), run with ONNX Runtime. It needs no stopword list or word-form rules, so it works for every language the model knows (100+), against the English datamap. The question is never translated.
+
+1. The whole **question** is one text, as it arrives: no word is dropped, and nothing is split.
+2. Each datamap item becomes **documents**: its path (`operator fill jug`), each comment (`empty: jug is empty`) and each enumeration value named after its attribute (`name fill`). The question and the documents are embedded (CLS pooling, unit length).
+3. The score of a datamap target is the cosine of the question with the best of the target's documents. The `--top-k` best targets (default 5) become the **mappings**. A mapping that comes from an enumeration value filters the path's last WME (`operator.name = fill`). Targets below `--threshold` (default 0.35) are dropped, so there can be fewer than `--top-k`, or none. The cosines are not probabilities and are not comparable across languages: German questions score lower against an English datamap, so a higher threshold costs them first.
 4. The paths are followed in working memory, from the top state or from every state. The result contains every WME on the way, plus the `^name` and constant-valued WMEs of the objects reached, so that identifiers such as `B3` stay resolvable. Each WME carries the score `p` of the mapping that reached it.
 
 Besides these **path** WMEs, the result holds six more kinds of evidence. `--wm-only` leaves them out.
 
 - **provenance**: the acceptable preferences behind a path WME on a state, and the rules that made them.
-- **operator**: for each operator whose name a question word matched ("filled" matches `fill`):
+- **operator**: for each operator whose name the question is linked to (a mapping to `operator.name = fill`):
   - from the operator explanation log (`explain track-operator`): the latest decision it won and the latest one it took part in, with candidates, matched conditions and recorded preferences, plus how often it won and in which cycles first and last;
   - its current preferences in every state;
   - the rules named after it, proposing it or preferring it, with their firing counts.
-- **rule**: rules whose name a question word matches ("goal" matches `water-jug*detect*goal*achieved`), with their firing counts. A word that occurs in more than 10 rule names says nothing about the question and is skipped.
+- **rule**: the rules whose names the question resembles most, with their firing counts. A rule name is a document (`water-jug*propose*fill` is `water jug propose fill`, without number-only parts), and the three best that reach the threshold are returned. A document shared by more than 10 rules, such as the generated rules of an RL agent, says nothing specific and is skipped.
 - **epmem**: when what the question names changed. For each datamap path of the query, from the latest episode backwards, the three latest changes of what the path reaches: the WMEs that went and came, each with its episode, plus the constant-valued WMEs of the objects involved. It needs `epmem --set learning on` and looks back over at most 1000 episodes.
 - **smem**: facts the question resembles. The datamap does not describe semantic memory, so each long-term identifier is a document of its own, made of its attributes and constant values. The three that score best against the question and reach the threshold are returned with all they hold.
 - **context**: the current deliberation, included for every question:
@@ -36,58 +38,52 @@ Reading the memories changes nothing in the agent: no retrieval, no new episode,
 
 An element of an episode is `{"type": "episode-wme", "episode": 148, "id": "id3", "attr": "contents", "value": "0", "path": [...]}`, as `epmem --print 148` shows it. Episode `n` holds the state after decision cycle `n`. Its identifiers are EpMem's own nodes, not working memory's: `id3` for `<id3>`. An acceptable, which EpMem prints as `^operator* <id5>`, is the attribute `operator` with the value `id5 +`. An element of semantic memory is `{"type": "smem-wme", "lti": "@1", "attr": "digit", "value": "0"}`, as `smem --history @1` shows it.
 
-## Linking with embeddings (any language)
+## The model
 
-`--linker embedding` replaces steps 1 and 2 with a multilingual sentence-embedding model, [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3), run with ONNX Runtime. It needs no stopword list or word-form rules, so it works for every language the model knows (100+), against the English datamap.
+The model directory holds `model.onnx` with `model.onnx_data` and `tokenizer.json`, directly or in an `onnx` subdirectory (the `onnx` directory of the Hugging Face repository; 2.3 GB in fp32). Pass it with `--model <dir>` or the environment variable `SOAR_EMBEDDING_MODEL`. Soar must be built with ONNX Runtime (CMake option `ONNXRUNTIME`, see `CLAUDE.md`). Without it, or without the model, `explain question` reports an error and returns nothing.
 
-1. The whole **question** is one text, as it arrives: no word is dropped, and nothing is split.
-2. Each datamap item becomes **documents**: its path (`operator fill jug`), each comment (`empty: jug is empty`) and each enumeration value named after its attribute (`name fill`). The question and the documents are embedded (CLS pooling, unit length).
-3. The score of a datamap target is the cosine of the question with the best of the target's documents. The `--top-k` best targets (default 5) become the mappings; a mapping that comes from an enumeration value filters the path's last WME as before. Targets below `--threshold` (default 0.35) are dropped, so there can be fewer than `--top-k`, or none. The cosines are not probabilities and are not comparable across languages: German questions score lower against an English datamap, so a higher threshold costs them first.
-4. Rules are linked the same way. Their names are documents (`water-jug*propose*fill` is `water jug propose fill`, without number-only parts), and the `rule_top_k` best (3) that reach the threshold are returned with their firing counts. A document shared by more than 10 rules, such as the generated rules of an RL agent, is skipped. Long-term identifiers are scored against the question in the same way.
-5. The paths are followed in working memory and the other evidence is collected as before.
-
-The model directory holds `model.onnx` with `model.onnx_data` and `tokenizer.json`, directly or in an `onnx` subdirectory (the `onnx` directory of the Hugging Face repository; 2.3 GB in fp32). Pass it with `--model <dir>` or the environment variable `SOAR_EMBEDDING_MODEL`. Soar must be built with ONNX Runtime (CMake option `ONNXRUNTIME`, see `CLAUDE.md`).
-
-- The model is loaded on the first question and kept for the life of the process: about 1.5 s and 1.2 GB of memory. The documents of a datamap and of the rule names are embedded once; the first question on an agent takes up to 9 s on 8 threads, later ones 0.1 to 0.3 s (lexical: 0.05 s).
+- The model is loaded on the first question and kept for the life of the process: about 1.5 s and 1.2 GB of memory. The documents of a datamap and of the rule names are embedded once; the first question on an agent takes up to 9 s on 8 threads, later ones 0.1 to 0.3 s.
 - The tokenizer is implemented in `embedding_linker.cpp` and gives the same token ids as the Hugging Face tokenizer on 6,389 test texts, including Unicode normalization (ligatures, full-width forms, decomposed umlauts). The text `<s>` in a question is ordinary text, not a control token.
 - The number of ONNX threads (`SOAR_EMBEDDING_THREADS`, default half of the cores, at most 8) changes only speed: on 60 targets of two questions, scores rounded to four decimals and their order were identical with 1 and 8 threads.
 
 ## The command
 
 ```text
-explain question [--json] [--datamap <file>] [--language en|de] [--threshold <x>]
-                 [--top-k <n>] [--scope top|all] [--wm-only]
-                 [--linker lexical|embedding] [--model <dir>] <question ...>
+explain question [--json] [--datamap <file>] [--threshold <x>] [--top-k <n>]
+                 [--scope top|all] [--wm-only] [--model <dir>] <question ...>
 ```
 
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `--json`, `-j` | off | print the result as JSON |
 | `--datamap <file>`, `-d` | | read this `.vsa.json` and keep it for later questions |
-| `--language <en\|de>`, `-l` | detected | the language of the question's stopwords and inflection endings |
-| `--threshold <x>`, `-t` | 0.7 lexical, 0.35 embedding | minimum score of a link. The two linkers' scores are on different scales. With the embedding linker it also applies to rules and semantic memory |
-| `--top-k <n>`, `-k` | 1 / 5 | lexical: number of best score levels kept per concept; terms with the same score share a level. Embedding: number of best targets |
+| `--threshold <x>`, `-t` | 0.35 | minimum score of a link, to datamap targets, rules and semantic memory |
+| `--top-k <n>`, `-k` | 5 | number of best datamap targets |
 | `--scope <top\|all>`, `-s` | top | follow the paths from the top state only, or from every state |
 | `--wm-only`, `-w` | off | only the path WMEs, no other evidence |
-| `--linker <lexical\|embedding>`, `-r` | lexical | how the question is linked to the datamap (see above) |
-| `--model <dir>`, `-m` | `$SOAR_EMBEDDING_MODEL` | embedding: the model directory |
+| `--model <dir>`, `-m` | `$SOAR_EMBEDDING_MODEL` | the model directory |
 
-The datamap comes from the SML command `set_datamap` (`Agent::SetDatamap()` in ClientSML), which stores a project's `.vsa.json` in the kernel, or from `--datamap`. The rest of the line is the question. Characters the command line treats specially (`; # " | { } \`) cannot be part of it; clients replace them with spaces. The lexical linker ignores them anyway, and none of the test set's questions contains one.
+The datamap comes from the SML command `set_datamap` (`Agent::SetDatamap()` in ClientSML), which stores a project's `.vsa.json` in the kernel, or from `--datamap`. The rest of the line is the question. Characters the command line treats specially (`; # " | { } \`) cannot be part of it; clients replace them with spaces. None of the test set's questions contains one.
 
 ```text
 soar% explain question --datamap water-jug.vsa.json How much water is in the jugs?
-Concepts (en): water jugs
+Question: How much water is in the jugs?
 Mappings:
-  jugs -> jug (attribute, 1): jug operator.empty-jug operator.fill-jug
-  jugs -> jug (value, 1): name=water-jug operator.name=initialize-water-jug
-  water -> water (value, 1): name=water-jug operator.name=initialize-water-jug
-Working memory (20):
-  (17: S1 ^name water-jug)  p=1
-  (18: S1 ^jug J1)  p=1
-  (19: S1 ^jug I4)  p=1
-  (20: I4 ^volume 3)  p=1
-  (22: J1 ^volume 5)  p=1
-  (1607: J1 ^contents 0)  p=1
+  jug contents (attribute, 0.7934): jug.contents
+  name water jug (value, 0.7548): name=water-jug
+  jug empty (attribute, 0.7167): jug.empty
+  jug volume (attribute, 0.687): jug.volume
+  jug (attribute, 0.6702): jug
+Rule names:
+  water jug apply fill (0.7119): 1 rules
+  water jug elaborate empty (0.7054): 1 rules
+  water jug propose fill (0.6965): 1 rules
+Working memory (9):
+  (17: S1 ^name water-jug)  p=0.7934
+  (18: S1 ^jug J1)  p=0.7934
+  (19: S1 ^jug I4)  p=0.7934
+  (1607: J1 ^contents 0)  p=0.7934
+  (1614: I4 ^contents 3)  p=0.7934
   ...
 ```
 
@@ -95,20 +91,20 @@ With `--json`, the result is one object:
 
 | Field | Content |
 | --- | --- |
-| `question`, `language`, `concepts` | the input, the language used, and the concepts (the embedding linker's one concept is the whole question, which is also the `question_term` of all its mappings) |
-| `mappings` | `question_term`, `datamap_term`, `score`, `kind` (`attribute`, `value` or `comment`) and `targets`: the `[path, value]` pairs the term points to |
+| `question` | the input |
+| `mappings` | `datamap_term` (the document), `score`, `kind` (`attribute`, `value` or `comment`) and `targets`: the `[path, value]` pairs the document stands for |
 | `query` | the paths followed, each with its `value` filter (or `null`) and `score` |
-| `rule_mappings` | `question_term`, `rule_term`, `score` and the `rules` whose names contain the term |
-| `smem_mappings` | `question_term`, `score` and the `lti` found by it, with the document it was compared with |
+| `rule_mappings` | `rule_term` (the document), `score` and the `rules` whose names it stands for |
+| `smem_mappings` | the `lti`, the `document` the question was compared with, and the `score` |
 | `decision_log` | whether the operator explanation log exists (`explain track-operator`) |
 | `results` | the evidence elements described above. A WME has `id`, `attr`, `value` (as `print` shows it; acceptable preferences end in a space and `+`) and `timetag`; a path WME also has the `path` that reached it |
 
 ## soar-mcp
 
-`soar-mcp` is an MCP server for one agent over stdio (newline-delimited JSON-RPC 2.0). It is built with the CMake option `MCP` (off by default):
+`soar-mcp` is an MCP server for one agent over stdio (newline-delimited JSON-RPC 2.0). It is built with the CMake option `MCP` (off by default), and needs ONNX Runtime as `explain question` does:
 
 ```shell
-cmake --preset Release-static -DMCP=ON && cmake --build --preset Release-static
+cmake --preset Release-static -DMCP=ON -DONNXRUNTIME=ON && cmake --build --preset Release-static
 build/Release/SoarMCP/soar-mcp --help
 ```
 
@@ -119,25 +115,24 @@ soar-mcp --connect localhost:12121 [--agent <name>] [--datamap agent.vsa.json]  
 soar-mcp --snapshot <dir> --datamap agent.vsa.json                               # a saved snapshot (snapshot save)
 ```
 
+`--model <dir>` names the model directory; without it, the kernel uses its `SOAR_EMBEDDING_MODEL`. `--threshold`, `--top-k` and `--scope` are passed on to `explain question`.
+
 In snapshot mode the kernel opens no listening port, so it does not take the port of another kernel on the same machine.
 
-It offers one read-only tool, `ask_agent(question)`:
+It offers one read-only tool, `ask_agent(question)`, which runs `explain question --json` in the kernel with the question word for word, in whatever language it comes. It never translates the question and asks the client for nothing (no sampling).
 
-1. It detects the question's language. With `--bridge translate`, if that language differs from the datamap's (`--datamap-language`, default `en`) and the client supports **sampling**, it asks the client's LLM for a translation.
-2. It runs `explain question --json` in the kernel.
-
-The tool result holds `question`, `language`, `translated`, `question_en`, `concepts`, `mappings`, `rule_mappings`, `smem_mappings`, `query`, `decision_log` and `results`. It comes as structured content, and as the same JSON in a text block for clients without structured content support.
+The tool result holds `question`, `mappings`, `rule_mappings`, `smem_mappings`, `query`, `decision_log` and `results`. It comes as structured content, and as the same JSON in a text block for clients without structured content support.
 
 The server needs no LLM of its own and never runs the agent. It sends nothing to the kernel except `explain question`. In `--connect` mode the question runs whenever the kernel processes the request; that can be between two phases of a running agent.
 
 ## Limitations
 
-- The lexical matching compares words. A question whose words do not appear in the datamap ("What are you trying to achieve?" for `^desired`) finds nothing. Datamap comments are matched, so describing an attribute in its comment widens what it is found by.
-- The lexical linker's stopword lists and inflection endings cover English and German. Other languages are matched without stopwords. The embedding linker has no such lists.
-- The embedding linker's default threshold filters little. A question about something the agent does not have usually still gets paths, so an empty result is no reliable sign that the agent cannot answer. The scores are not probabilities: on the superproject's development items, the best target of a question scores 0.39 to 0.90 in English and 0.34 to 0.76 in German.
+- `explain question` needs a build with ONNX Runtime and the model; without them it answers no question. A lexical linker that compared character trigrams of the question's content words, with stopword lists for English and German, was removed: it found no link in most German questions, and like other matching by spelling it fails whenever the question's words differ from the datamap's.
+- Datamap comments are documents of their own, so describing an attribute in its comment widens what it is found by.
+- The default threshold filters little. A question about something the agent does not have usually still gets paths, so an empty result is no reliable sign that the agent cannot answer. The scores are not probabilities: on the superproject's development items, the best target of a question scores 0.39 to 0.90 in English and 0.34 to 0.76 in German.
 - The embedding model is a 2.3 GB file and about 1.2 GB of memory. A quantized model or a smaller one would need its own evaluation.
 - Decisions are only known while operators are tracked (`explain track-operator --all`).
 - The context makes the result large: on the explainable-soar-agents test agents about 150 elements, roughly 20,000 characters of JSON, per question. It is what lets questions without a matching word ("Why haven't you started yet?") be answered, so `--wm-only` is the way to compare without it.
-- Episodes are found along the query's datamap paths, so a question whose words reach no path finds none. A path through `^operator` often finds nothing, because the selected operator is frequently not in an episode: acceptables are stored, and in several test agents the selected one never is.
-- Semantic memory is compared as a whole object at a time, and only with the words of the question. A fact reached only through another one (`^next @4`) is not followed. With the embedding linker the three best that reach the threshold are returned.
+- Episodes are found along the query's datamap paths, so a question that links no path finds none. A path through `^operator` often finds nothing, because the selected operator is frequently not in an episode: acceptables are stored, and in several test agents the selected one never is.
+- Semantic memory is compared as a whole object at a time with the question. A fact reached only through another one (`^next @4`) is not followed.
 - The `@n` of a long-term identifier that `smem --add` creates depends on the order of pointers in Soar's `ltm_set`, when one clause creates several. It stayed the same in 30 runs of `arithmetic-smem`, but is not guaranteed, so regenerated snapshots should be checked against gold traces that name one.

@@ -21,7 +21,7 @@ conan install . --build=missing
 conan install . --build=missing -s build_type=Debug
 ```
 
-ONNX Runtime (embedding linker of `explain question`) is not a Conan dependency: configure with `-DONNXRUNTIME=ON` and `cmake/OnnxRuntime.cmake` downloads Microsoft's prebuilt library from NuGet (Linux x86_64/aarch64).
+ONNX Runtime (the embedding linker, without which `explain question` answers nothing) is not a Conan dependency: configure with `-DONNXRUNTIME=ON` and `cmake/OnnxRuntime.cmake` downloads Microsoft's prebuilt library from NuGet (Linux x86_64/aarch64).
 
 Then build + install:
 
