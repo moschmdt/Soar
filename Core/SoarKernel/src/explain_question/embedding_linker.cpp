@@ -23,6 +23,7 @@
 #include <limits>
 #include <map>
 #include <mutex>
+#include <set>
 #include <sstream>
 #include <thread>
 #include <unordered_map>
@@ -375,6 +376,89 @@ namespace {
   return false;
 }
 
+const char *const PRECOMPUTED_FILE = "embeddings.jsonl";
+
+/* Embeddings computed outside the kernel by any model, one JSON object per
+   line: {"text": ..., "vector": [...]}. A model directory that holds this
+   file instead of an ONNX model runs explain question unchanged with that
+   model's vectors, so that models can be compared on the same pipeline. A
+   text without a vector is an error that names every such text, so that the
+   caller can compute them; nothing is scored with a vector it lacks. */
+class PrecomputedEmbedder : public SentenceEmbedder {
+public:
+  bool init(const std::string &path, std::string &error) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in) {
+      error = "Cannot read '" + path + "'.";
+      return false;
+    }
+    std::string line;
+    size_t number = 0, size = 0;
+    while (std::getline(in, line)) {
+      number++;
+      if (line.find_first_not_of(" \t\r") == std::string::npos) {
+        continue;
+      }
+      nlohmann::json j = nlohmann::json::parse(line, nullptr, false);
+      std::vector<float> v;
+      bool valid = j.is_object() && j.contains("text") &&
+                   j["text"].is_string() && j.contains("vector") &&
+                   j["vector"].is_array() && !j["vector"].empty();
+      for (size_t i = 0; valid && i < j["vector"].size(); i++) {
+        valid = j["vector"][i].is_number();
+        if (valid) {
+          v.push_back(j["vector"][i].get<float>());
+        }
+      }
+      double norm = valid ? std::sqrt(dot(v, v)) : 0.0;
+      if (!valid || norm == 0.0 || (size && v.size() != size)) {
+        error = path + ":" + std::to_string(number) +
+                ": not {\"text\": ..., \"vector\": [...]} with a nonzero "
+                "vector of the same size as the others.";
+        return false;
+      }
+      size = v.size();
+      for (auto &x : v) {
+        x = static_cast<float>(x / norm);
+      }
+      vectors[j["text"].get<std::string>()] = std::move(v);
+    }
+    file = path;
+    return true;
+  }
+
+  std::vector<std::vector<float>> embed(const std::vector<std::string> &texts,
+                                        std::string &error) override {
+    std::vector<std::vector<float>> out;
+    nlohmann::json missing = nlohmann::json::array();
+    std::set<std::string> seen;
+    for (const auto &t : texts) {
+      auto it = vectors.find(t);
+      if (it != vectors.end()) {
+        out.push_back(it->second);
+      } else if (seen.insert(t).second) {
+        missing.push_back(t);
+      }
+    }
+    if (!missing.empty()) {
+      error = std::to_string(missing.size()) + " texts have no vector in " +
+              file + ": " +
+              missing.dump(-1, ' ', false,
+                           nlohmann::json::error_handler_t::replace);
+      return {};
+    }
+    return out;
+  }
+
+  std::vector<int64_t> tokenize(const std::string &) const override {
+    return {};
+  }
+
+private:
+  std::string file;
+  std::unordered_map<std::string, std::vector<float>> vectors;
+};
+
 } // namespace
 
 #ifdef SOAR_ONNXRUNTIME
@@ -502,33 +586,46 @@ private:
 
 bool SentenceEmbedder::compiled_in() { return true; }
 
-SentenceEmbedder *SentenceEmbedder::open(const std::string &dir,
-                                         std::string &error) {
-  static std::mutex registry_mutex;
-  static std::map<std::string, std::unique_ptr<OnnxEmbedder>> registry;
-  std::lock_guard<std::mutex> lock(registry_mutex);
-  auto it = registry.find(dir);
-  if (it == registry.end()) {
-    std::unique_ptr<OnnxEmbedder> embedder(new OnnxEmbedder);
-    if (!embedder->init(dir, error)) {
-      return nullptr;
-    }
-    it = registry.emplace(dir, std::move(embedder)).first;
-  }
-  return it->second.get();
-}
-
 #else /* no ONNX Runtime */
 
 bool SentenceEmbedder::compiled_in() { return false; }
 
-SentenceEmbedder *SentenceEmbedder::open(const std::string &, std::string &error) {
-  error = "This build of Soar has no ONNX Runtime. Configure it with "
-          "-DONNXRUNTIME=ON and build again.";
-  return nullptr;
-}
-
 #endif
+
+SentenceEmbedder *SentenceEmbedder::open(const std::string &dir,
+                                         std::string &error) {
+  static std::mutex registry_mutex;
+  static std::map<std::string, std::unique_ptr<SentenceEmbedder>> registry;
+  std::lock_guard<std::mutex> lock(registry_mutex);
+  auto it = registry.find(dir);
+  if (it != registry.end()) {
+    return it->second.get();
+  }
+  std::unique_ptr<SentenceEmbedder> embedder;
+  std::string precomputed = dir + "/" + PRECOMPUTED_FILE;
+  if (std::ifstream(precomputed)) {
+    std::unique_ptr<PrecomputedEmbedder> e(new PrecomputedEmbedder);
+    if (!e->init(precomputed, error)) {
+      return nullptr;
+    }
+    embedder = std::move(e);
+  } else {
+#ifdef SOAR_ONNXRUNTIME
+    std::unique_ptr<OnnxEmbedder> e(new OnnxEmbedder);
+    if (!e->init(dir, error)) {
+      return nullptr;
+    }
+    embedder = std::move(e);
+#else
+    error = "This build of Soar has no ONNX Runtime. Configure it with "
+            "-DONNXRUNTIME=ON and build again, or give a model directory "
+            "with precomputed vectors (" +
+            std::string(PRECOMPUTED_FILE) + ").";
+    return nullptr;
+#endif
+  }
+  return registry.emplace(dir, std::move(embedder)).first->second.get();
+}
 
 } // namespace explain
 } // namespace soar

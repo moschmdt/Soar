@@ -65,8 +65,12 @@ public:
   static bool compiled_in();
 
   /* The embedder of a model directory. The model is loaded on the first call
-     and kept for the life of the process. Returns nullptr and sets error on
-     failure. */
+     and kept for the life of the process. A directory that holds
+     embeddings.jsonl ({"text": ..., "vector": [...]} per line) gives those
+     vectors instead of running a model, in any build, so that another
+     embedding model can be compared on the same pipeline; a text without a
+     vector is then an error that names every such text. Returns nullptr and
+     sets error on failure. */
   static SentenceEmbedder *open(const std::string &model_dir,
                                 std::string &error);
 

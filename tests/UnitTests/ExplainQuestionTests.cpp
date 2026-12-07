@@ -6,7 +6,9 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
+#include <map>
 #include <set>
 #include <sstream>
 #include <vector>
@@ -446,6 +448,74 @@ TEST_F(ExplainQuestionTest, LoadDatamapKeepsTheStoredOneOnAnError) {
     EXPECT_EQ(agent->GetDatamap(), DATAMAP) << command;
   }
   std::remove(path.c_str());
+}
+
+TEST_F(ExplainQuestionTest, PrecomputedVectorsStandInForTheModel) {
+  /* a model directory with embeddings.jsonl: no model runs, in any build */
+  ASSERT_TRUE(agent->SetDatamap(DATAMAP));
+  const std::string question = "Which jug is full?";
+  std::map<std::string, std::vector<float>> known;
+  std::string linked; /* the one document that points where the question does */
+  nlohmann::json result;
+  for (int round = 0; round < 5 && result.is_null(); round++) {
+    /* a new directory each round, because the kernel keeps an embedder */
+    std::string dir =
+        ::testing::TempDir() + "precomputed_" + std::to_string(round);
+    std::filesystem::create_directories(dir);
+    {
+      std::ofstream f(dir + "/embeddings.jsonl");
+      for (const auto &kv : known) {
+        f << nlohmann::json{{"text", kv.first}, {"vector", kv.second}}.dump()
+          << "\n";
+      }
+    }
+    std::string out = agent->ExecuteCommandLine(
+        ("explain question --json --threshold 0 --top-k 1 --model {" + dir +
+         "} " + question)
+            .c_str());
+    if (agent->GetLastCommandLineResult()) {
+      result = nlohmann::json::parse(out);
+    } else {
+      /* every text without a vector is named, so that a caller can add it */
+      size_t open = out.find('['), close = out.rfind(']');
+      ASSERT_TRUE(open != std::string::npos && close > open) << out;
+      nlohmann::json missing =
+          nlohmann::json::parse(out.substr(open, close - open + 1));
+      ASSERT_FALSE(missing.empty()) << out;
+      for (const auto &t : missing) {
+        std::string text = t.get<std::string>();
+        if (round == 0 && linked.empty() && text != question) {
+          linked = text; /* the first datamap document */
+        }
+        bool same = text == question || text == linked;
+        known[text] = same ? std::vector<float>{2.0f, 0.0f}
+                           : std::vector<float>{0.0f, 3.0f};
+      }
+      if (round == 0) {
+        EXPECT_EQ(missing[0], question) << "the question comes first";
+      }
+    }
+    std::filesystem::remove_all(dir);
+  }
+  ASSERT_FALSE(result.is_null()) << "a text was still missing";
+  ASSERT_EQ(result["mappings"].size(), 1u) << result.dump();
+  EXPECT_EQ(result["mappings"][0]["datamap_term"], linked);
+  EXPECT_DOUBLE_EQ(result["mappings"][0]["score"].get<double>(), 1.0)
+      << "the vectors are normalized";
+}
+
+TEST_F(ExplainQuestionTest, PrecomputedVectorsMustBeValid) {
+  ASSERT_TRUE(agent->SetDatamap(DATAMAP));
+  std::string dir = ::testing::TempDir() + "precomputed_invalid";
+  std::filesystem::create_directories(dir);
+  std::ofstream(dir + "/embeddings.jsonl")
+      << R"({"text": "a", "vector": [1, 0]})" << "\n"
+      << R"({"text": "b", "vector": [1, 0, 0]})" << "\n";
+  std::string out = agent->ExecuteCommandLine(
+      ("explain question --model {" + dir + "} Which jug?").c_str());
+  EXPECT_FALSE(agent->GetLastCommandLineResult());
+  EXPECT_NE(out.find("embeddings.jsonl:2"), std::string::npos) << out;
+  std::filesystem::remove_all(dir);
 }
 
 TEST_F(ExplainQuestionTest, QuestionOptionsOnlyWithQuestion) {
