@@ -33,6 +33,44 @@ using namespace sml;
 
 bool is_explain_id(const std::string *pStringParameter) { return false; }
 
+namespace {
+
+/* Reads a VisualSoar project file and checks that it holds a datamap */
+bool read_datamap(const std::string &path, std::string &contents, size_t &items,
+                  std::string &error) {
+  std::ifstream in(path, std::ios::binary);
+  if (!in) {
+    error = "Cannot read the datamap file '" + path + "'.";
+    return false;
+  }
+  std::ostringstream s;
+  s << in.rdbuf();
+  soar::explain::Datamap datamap;
+  if (!datamap.parse(s.str(), soar::explain::Options().max_depth, error)) {
+    error = "'" + path + "' is not a VisualSoar datamap: " + error;
+    return false;
+  }
+  contents = s.str();
+  items = datamap.items.size();
+  return true;
+}
+
+} // namespace
+
+bool CommandLineInterface::DoLoadDatamap(const std::string &path) {
+  std::string contents, error;
+  size_t items = 0;
+  if (!read_datamap(path, contents, items, error)) {
+    return SetError(error);
+  }
+  m_pAgentSML->SetDatamapJSON(contents);
+  agent *thisAgent = m_pAgentSML->GetSoarAgent();
+  thisAgent->outputManager->printa_sf(
+      thisAgent, "Datamap loaded: %u attribute paths from %s\n",
+      static_cast<uint64_t>(items), path.c_str());
+  return true;
+}
+
 bool CommandLineInterface::DoExplainQuestion(const std::string &question,
                                              const std::string &datamapFile,
                                              double threshold, int topK,
@@ -43,19 +81,18 @@ bool CommandLineInterface::DoExplainQuestion(const std::string &question,
 
   /* A datamap file given here replaces the stored one for later questions */
   if (!datamapFile.empty()) {
-    std::ifstream in(datamapFile);
-    if (!in) {
-      return SetError("Cannot read the datamap file '" + datamapFile + "'.");
+    std::string contents, error;
+    size_t items = 0;
+    if (!read_datamap(datamapFile, contents, items, error)) {
+      return SetError(error);
     }
-    std::ostringstream contents;
-    contents << in.rdbuf();
-    m_pAgentSML->SetDatamapJSON(contents.str().c_str());
+    m_pAgentSML->SetDatamapJSON(contents);
   }
   const std::string &datamap = m_pAgentSML->GetDatamapJSON();
   if (datamap.empty()) {
-    return SetError("No datamap is stored for this agent. Store its .vsa.json "
-                    "with the SML command set_datamap, or pass --datamap "
-                    "<file>.");
+    return SetError("No datamap is stored for this agent. Load its .vsa.json "
+                    "with 'load datamap <file>' or the SML command "
+                    "set_datamap, or pass --datamap <file>.");
   }
 
   soar::explain::Options options;

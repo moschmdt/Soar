@@ -125,7 +125,7 @@ Supporting layers: `Core/ConnectionSML/` (socket transport), `Core/ElementXML/` 
 | `explanation_based_chunking/` | Chunking / EBC learning |
 | `explanation_memory/` | Explainability/trace subsystem |
 | `operator_explanation/` | `OperatorExplanationManager` — tracks why operators were selected, SQLite-backed |
-| `explain_question/` | `explain question` — question words → datamap terms → WMEs; MCP server in `SoarMCP/` (option `MCP`), see `docs/explain-question.md` |
+| `explain_question/` | `explain question` — the question → datamap items (bge-m3) → WMEs, with the datamap from `load datamap <file>`, `source <file.vsa.json>` or SML `set_datamap`; MCP server in `SoarMCP/` (option `MCP`), which sends the datamap to a connecting client, see `docs/explain-question.md` |
 | `reinforcement_learning/` | RL module |
 | `interface/` | Kernel-level interface wiring |
 | `output_manager/` | `printa_sf()` and trace output (custom format engine, not printf) |

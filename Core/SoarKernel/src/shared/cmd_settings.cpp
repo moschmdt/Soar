@@ -188,6 +188,9 @@ load_param_container::load_param_container(agent *new_agent)
   rete_cmd = new soar_module::boolean_param(
       "rete-network", on, new soar_module::f_predicate<boolean>());
   add(rete_cmd);
+  datamap_cmd = new soar_module::boolean_param(
+      "datamap", on, new soar_module::f_predicate<boolean>());
+  add(datamap_cmd);
   help_cmd = new soar_module::boolean_param(
       "help", on, new soar_module::f_predicate<boolean>());
   add(help_cmd);
@@ -236,6 +239,10 @@ void load_param_container::print_settings(agent *thisAgent) {
       "------------------------------------------------------------\n");
   outputManager->printa_sf(thisAgent, "load percepts %---open <filename>\n");
   outputManager->printa_sf(thisAgent, "load percepts %---close\n");
+  outputManager->printa(
+      thisAgent,
+      "------------------------------------------------------------\n");
+  outputManager->printa_sf(thisAgent, "load datamap %-<filename.vsa.json>\n");
   outputManager->printa(
       thisAgent,
       "------------------------------------------------------------\n\n");

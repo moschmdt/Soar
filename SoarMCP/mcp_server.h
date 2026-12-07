@@ -15,7 +15,9 @@
  *  the evidence of 'explain question --json': the question, word for word
  *  and in any language the embedding model knows, is linked to the
  *  datamap, and the linked paths lead to working memory elements, each
- *  with the score p of its link. The question is never translated.
+ *  with the score p of its link. The question is never translated. The
+ *  instructions a client gets when it connects carry the agent's datamap,
+ *  so that its LLM knows what the agent can represent.
  * =======================================================================
  */
 
@@ -46,6 +48,16 @@ struct Config {
    dashes (they would be read as options) */
 std::string cli_words(const std::string &text);
 
+/* The whole datamap of a VisualSoar project (.vsa.json), without its file
+   layout, as context for an LLM: one section for the top state and one for
+   each substate of a high-level operator or impasse in the layout, each
+   attribute on a line with its type, enumeration values and comment, the
+   attributes of an identifier indented below it. An identifier is listed once,
+   where it is found first; elsewhere a line refers to that place ('like ^x'),
+   so the text grows with the datamap's edges, not with its paths. Empty if the
+   text holds no datamap. */
+std::string datamap_context(const std::string &vsa_json);
+
 class Server {
 public:
   Server(sml::Agent *agent, Config config, std::istream &in, std::ostream &out);
@@ -55,6 +67,10 @@ public:
 
   /* The work of the ask_agent tool */
   nlohmann::json ask(const std::string &question);
+
+  /* What initialize sends the client to give its LLM: how to use ask_agent,
+     and the datamap stored in the agent, if any */
+  std::string instructions();
 
 private:
   bool read(nlohmann::json &message);

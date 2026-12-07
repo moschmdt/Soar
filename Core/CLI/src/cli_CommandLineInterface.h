@@ -249,6 +249,7 @@ private:
                               const std::string *p2 = 0,
                               const std::string *p3 = 0);
   bool DoLoadLibrary(const std::string &libraryCommand);
+  bool DoLoadDatamap(const std::string &path);
   bool DoMatches(const eMatchesMode mode,
                  const eWMEDetail detail = WME_DETAIL_NONE,
                  const std::string *pProduction = 0);
@@ -292,6 +293,7 @@ private:
   bool ParseCheck(std::vector<std::string> &argv);
   bool ParseReteLoad(std::vector<std::string> &argv);
   bool ParseLoadLibrary(std::vector<std::string> &argv);
+  bool ParseLoadDatamap(std::vector<std::string> &argv);
   bool ParseCaptureInput(std::vector<std::string> &argv);
   bool ParseReteSave(std::vector<std::string> &argv);
   bool ParseIndifferentSelection(std::vector<std::string> &argv);

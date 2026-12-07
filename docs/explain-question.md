@@ -63,7 +63,7 @@ explain question [--json] [--datamap <file>] [--threshold <x>] [--top-k <n>]
 | `--wm-only`, `-w` | off | only the path WMEs, no other evidence |
 | `--model <dir>`, `-m` | `$SOAR_EMBEDDING_MODEL` | the model directory |
 
-The datamap comes from the SML command `set_datamap` (`Agent::SetDatamap()` in ClientSML), which stores a project's `.vsa.json` in the kernel, or from `--datamap`. The rest of the line is the question. Characters the command line treats specially (`; # " | { } \`) cannot be part of it; clients replace them with spaces. None of the test set's questions contains one.
+The datamap is the agent's VisualSoar project file (`.vsa.json`, format version 6), stored in the agent by `load datamap <file>` or `source <file.vsa.json>` (`source` and `load file` store a file whose name ends in `.vsa.json` as the datamap instead of reading it as rules, also through ClientSML's `Agent::LoadProductions()`), by the SML command `set_datamap` (`Agent::SetDatamap()` in ClientSML) or by `--datamap`. `load datamap` or `source` can stand in the agent's own source, next to its rules: inside a sourced file a relative path is relative to that file, so a robot's kernel holds the datamap from its start without a client that sends it. A file that is not a datamap is refused and leaves the stored one as it was. The rest of the line is the question. Characters the command line treats specially (`; # " | { } \`) cannot be part of it; clients replace them with spaces. None of the test set's questions contains one.
 
 ```text
 soar% explain question --datamap water-jug.vsa.json How much water is in the jugs?
@@ -111,15 +111,70 @@ build/Release/SoarMCP/soar-mcp --help
 It either uses the agent of a running kernel or starts its own kernel with a snapshot:
 
 ```shell
-soar-mcp --connect localhost:12121 [--agent <name>] [--datamap agent.vsa.json]   # e.g. a kernel run by soar_ros
+soar-mcp --connect localhost:12121 [--agent <name>] [--datamap agent.vsa.json]   # e.g. a kernel run by soar_ros; without
+                                                                                  # --datamap, the one the agent loaded
 soar-mcp --snapshot <dir> --datamap agent.vsa.json                               # a saved snapshot (snapshot save)
+soar-mcp --render-datamap agent.vsa.json                                         # print the datamap as a client gets it, and exit
 ```
+
+`--render-datamap` prints the datamap part of the instructions below and exits, without a kernel; it exits with 1 if the file holds no datamap. An evaluation can give an LLM the same text without the server, so that runs with and without `ask_agent` get the same prompt.
 
 `--model <dir>` names the model directory; without it, the kernel uses its `SOAR_EMBEDDING_MODEL`. `--threshold`, `--top-k` and `--scope` are passed on to `explain question`.
 
 In snapshot mode the kernel opens no listening port, so it does not take the port of another kernel on the same machine.
 
 It offers one read-only tool, `ask_agent(question)`, which runs `explain question --json` in the kernel with the question word for word, in whatever language it comes. It never translates the question and asks the client for nothing (no sampling).
+
+Its result is the JSON of `explain question --json`, twice: as `structuredContent` for a program, and as the text an LLM reads, compact on one line (until 2026-12-07 indented, which made it about 40% longer). On the superproject's 102 development items in two languages, the text has a median of 29,201 characters and at most 147,211. A shorter text in Soar's notation, one line per object, is an option for later (task E7 in the superproject's `docs/pre-implementation-tasks.md`).
+
+When a client connects, the `instructions` of its `initialize` result carry the agent's datamap, read from the kernel with `get_datamap`, so that the client's LLM knows what the agent can represent before it asks (an MCP host may put them into the system prompt). After a paragraph on how to use `ask_agent` comes the whole datamap (`datamap_context()` in `SoarMCP/mcp_server.cpp`), without the project's file layout and vertex IDs:
+
+- One section per state: the top state (the datamap's `rootId`), then each substate the project describes, in the order of its layout. A layout node of type `HIGH_LEVEL_OPERATOR`, `HIGH_LEVEL_IMPASSE_OPERATOR` or `HIGH_LEVEL_FILE_OPERATOR` names the root of its substate's datamap in `dmId`; no path from `rootId` leads there. A section is named by the path of such nodes that leads to it, such as `move-block > pick-up` or `Impasse__Operator_Tie > evaluate-operator`.
+- Each line is an attribute with its type: `identifier`, `integer` (with its bounds, if the project gives them: `integer 0..9`, `integer from 0`), `float`, `string`, or `enumeration` with its values, separated by commas (a value may be a quoted symbol such as `|+|`), followed by the attribute's comment after `#`. The attributes of an identifier follow it, indented by two spaces, sorted by name.
+- An identifier with attributes is listed once, where a breadth-first walk, state by state, finds it first. Every other line that leads to it ends in `like ^<path>`, with `in the top state` or `in the substate <name>` if that place is in another section. An edge to the root of a state says which state: `this state`, `the top state` or `the state of <name>`. Listing each identifier once keeps the text linear in the datamap's edges: the paths through shared identifiers and back to a superstate would multiply.
+- An attribute that an identifier has more than once (most often `^operator`) is told apart in a path by the value of its `^name`, if it has a single one that differs from the others', else by its position: `like ^operator (fill)`.
+
+For `water-jug-look-ahead` (the comment shortened):
+
+```text
+The agent's datamap, from its VisualSoar project: what its states can hold, not what they hold now; the values come only from the tools. One section per state: [...] Comments follow '#'.
+
+Top state:
+^desired: identifier
+  ^jug: identifier, like ^jug
+^failure: identifier, like ^desired
+^jug: identifier
+  ^contents: integer
+  ^empty: integer
+  ^volume: integer
+^name: enumeration water-jug
+^operator: identifier
+  ^into: identifier, like ^jug
+  ^jug: identifier, like ^jug
+  ^name: enumeration pour
+...
+^quiescence: enumeration t  # Kernel-provided quiescence flag on substates (...)
+^success: identifier, like ^desired
+^superstate: enumeration nil
+^superstate-set: identifier, this state
+^tried-tied-operator: identifier
+^type: enumeration state
+
+Substate Impasse__Operator_Tie:
+^attribute: enumeration operator
+^impasse: enumeration tie
+^item: identifier, like ^operator (pour) in the top state
+^item: identifier, like ^operator (fill) in the top state
+^item: identifier, like ^operator (empty) in the top state
+^superstate: identifier, the top state
+^superstate-set: identifier, the top state
+```
+
+For the seven test agents of the explainable-soar-agents repository this is 1 to 10 states, 23 to 283 attribute lines and 1,383 to 11,323 characters with the paragraph that explains the format, from project files of 7 to 72 kB (`scripts/agent_stats.py` there), so about a seventh of the file's tokens. The text shows the datamap as the project has it: where the project links two attributes to one vertex, because a rule gives one the value of the other (`^success <d>` for the `^desired <d>` in water-jug-look-ahead), the second says `like` the first.
+
+`explain question` itself follows only the paths from the top state, to depth 4 (`Datamap::parse()`), so the LLM sees more of the datamap than the linker searches.
+
+Without a stored datamap the instructions hold only the first paragraph.
 
 The tool result holds `question`, `mappings`, `rule_mappings`, `smem_mappings`, `query`, `decision_log` and `results`. It comes as structured content, and as the same JSON in a text block for clients without structured content support.
 

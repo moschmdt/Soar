@@ -37,10 +37,27 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cctype>
 #include <fstream>
 
 using namespace cli;
 using namespace sml;
+
+namespace {
+
+/* A VisualSoar project file ends in .vsa.json, in any case */
+bool is_datamap_file(const std::string &path) {
+  static const std::string suffix = ".vsa.json";
+  if (path.size() < suffix.size()) {
+    return false;
+  }
+  return std::equal(suffix.begin(), suffix.end(), path.end() - suffix.size(),
+                    [](char a, char b) {
+                      return a == std::tolower(static_cast<unsigned char>(b));
+                    });
+}
+
+} // namespace
 
 bool CommandLineInterface::DoLoad(std::vector<std::string> &argv,
                                   const std::string &pCmd) {
@@ -68,6 +85,8 @@ bool CommandLineInterface::DoLoad(std::vector<std::string> &argv,
     return ParseReteLoad(argv);
   } else if (my_param == thisAgent->command_params->load_params->library_cmd) {
     return ParseLoadLibrary(argv);
+  } else if (my_param == thisAgent->command_params->load_params->datamap_cmd) {
+    return ParseLoadDatamap(argv);
   } else if ((my_param == thisAgent->command_params->load_params->help_cmd) ||
              (my_param == thisAgent->command_params->load_params->qhelp_cmd)) {
     thisAgent->command_params->load_params->print_settings(thisAgent);
@@ -348,9 +367,35 @@ bool CommandLineInterface::ParseSource(std::vector<std::string> &argv) {
                     "the path, enclose it in quotes.");
   }
 
-  return DoSource(argv[opt.GetArgument() - opt.GetNonOptionArguments() + 1],
-                  &options);
+  std::string path = argv[opt.GetArgument() - opt.GetNonOptionArguments() + 1];
+  /* A VisualSoar project file holds the agent's datamap, not rules: sourcing
+     it stores the datamap, as 'load datamap' does, so an agent's datamap
+     loads like its rules (also through SML's Agent::LoadProductions()) */
+  if (is_datamap_file(path)) {
+    return DoLoadDatamap(path);
+  }
+  return DoSource(path, &options);
 }
+bool CommandLineInterface::ParseLoadDatamap(std::vector<std::string> &argv) {
+  cli::Options opt;
+  OptionsData optionsData[] = {{0, 0, OPTARG_NONE}};
+
+  for (;;) {
+    if (!opt.ProcessOptions(argv, optionsData)) {
+      return SetError(opt.GetError().c_str());
+    }
+    if (opt.GetOption() == -1) {
+      break;
+    }
+  }
+  if (opt.GetNonOptionArguments() != 2) {
+    return SetError("Syntax: load datamap <filename.vsa.json>. If there are "
+                    "spaces in the path, enclose it in quotes.");
+  }
+  return DoLoadDatamap(
+      argv[opt.GetArgument() - opt.GetNonOptionArguments() + 1]);
+}
+
 bool CommandLineInterface::ParseCheck(std::vector<std::string> &argv) {
   cli::Options opt;
   OptionsData optionsData[] = {{0, 0, OPTARG_NONE}};

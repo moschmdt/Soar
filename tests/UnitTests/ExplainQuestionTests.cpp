@@ -383,6 +383,71 @@ TEST_F(ExplainQuestionLinkedTest, LoadsTheDatamapFromAFile) {
   std::remove(path.c_str());
 }
 
+TEST_F(ExplainQuestionTest, LoadDatamapStoresTheProjectFile) {
+  std::string path = ::testing::TempDir() + "load_datamap.vsa.json";
+  std::ofstream(path) << DATAMAP;
+  std::string out =
+      agent->ExecuteCommandLine(("load datamap {" + path + "}").c_str());
+  ASSERT_TRUE(agent->GetLastCommandLineResult()) << out;
+  EXPECT_NE(out.find("Datamap loaded: "), std::string::npos) << out;
+  EXPECT_EQ(agent->GetDatamap(), DATAMAP) << "as set_datamap stores it";
+  std::remove(path.c_str());
+}
+
+TEST_F(ExplainQuestionTest, SourceStoresAProjectFile) {
+  std::string path = ::testing::TempDir() + "source_datamap.vsa.json";
+  std::ofstream(path) << DATAMAP;
+  std::string out =
+      agent->ExecuteCommandLine(("source {" + path + "}").c_str());
+  ASSERT_TRUE(agent->GetLastCommandLineResult()) << out;
+  EXPECT_NE(out.find("Datamap loaded: "), std::string::npos) << out;
+  EXPECT_EQ(agent->GetDatamap(), DATAMAP);
+  std::remove(path.c_str());
+
+  /* in any case, and through SML's LoadProductions(), which sources */
+  path = ::testing::TempDir() + "source_datamap.VSA.JSON";
+  std::ofstream(path) << DATAMAP;
+  ASSERT_TRUE(agent->SetDatamap("{}")); // set_datamap stores any text
+  ASSERT_TRUE(agent->LoadProductions(path.c_str()))
+      << agent->GetLastErrorDescription();
+  EXPECT_EQ(agent->GetDatamap(), DATAMAP);
+  std::remove(path.c_str());
+}
+
+TEST_F(ExplainQuestionTest, SourceStoresAProjectFileNextToTheRules) {
+  /* a relative path in an agent's source is relative to that file */
+  std::string dir = ::testing::TempDir();
+  std::string agentFile = dir + "source_agent.soar";
+  std::string datamapFile = dir + "source_agent.vsa.json";
+  std::ofstream(datamapFile) << DATAMAP;
+  std::ofstream(agentFile) << "source source_agent.vsa.json\n"
+                              "sp {source*agent*rule (state <s> ^superstate "
+                              "nil) --> (<s> ^sourced yes)}\n";
+  std::string out =
+      agent->ExecuteCommandLine(("source {" + agentFile + "}").c_str());
+  ASSERT_TRUE(agent->GetLastCommandLineResult()) << out;
+  EXPECT_EQ(agent->GetDatamap(), DATAMAP);
+  EXPECT_NE(out.find("1 production"), std::string::npos) << out;
+  std::remove(agentFile.c_str());
+  std::remove(datamapFile.c_str());
+}
+
+TEST_F(ExplainQuestionTest, LoadDatamapKeepsTheStoredOneOnAnError) {
+  ASSERT_TRUE(agent->SetDatamap(DATAMAP));
+  std::string path = ::testing::TempDir() + "not_a_datamap.vsa.json";
+  std::ofstream(path) << R"({"version": "6"})";
+  for (const std::string &command :
+       {"load datamap {" + path + "}", std::string("load datamap"),
+        std::string("load datamap /nonexistent/x.vsa.json"),
+        "source {" + path + "}",
+        std::string("source /nonexistent/x.vsa.json")}) {
+    agent->ExecuteCommandLine(command.c_str());
+    EXPECT_FALSE(agent->GetLastCommandLineResult()) << command;
+    EXPECT_EQ(agent->GetDatamap(), DATAMAP) << command;
+  }
+  std::remove(path.c_str());
+}
+
 TEST_F(ExplainQuestionTest, QuestionOptionsOnlyWithQuestion) {
   agent->ExecuteCommandLine("explain --threshold 0.5 operator fill");
   EXPECT_FALSE(agent->GetLastCommandLineResult());

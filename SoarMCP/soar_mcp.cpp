@@ -24,6 +24,7 @@ const char *const USAGE =
     "<dir>)\n"
     "                [--datamap <file.vsa.json>] [--model <dir>]\n"
     "                [--threshold x] [--top-k n] [--scope top|all]\n"
+    "       soar-mcp --render-datamap <file.vsa.json>\n"
     "\n"
     "  --connect     use the agent of a running kernel (soar -l, soar_ros)\n"
     "  --snapshot    start a kernel and load this Soar snapshot (needs "
@@ -32,7 +33,9 @@ const char *const USAGE =
     "  --model       directory with the bge-m3 model.onnx and tokenizer.json;\n"
     "                without it, the kernel's SOAR_EMBEDDING_MODEL. The kernel "
     "needs a build\n"
-    "                with ONNX Runtime\n";
+    "                with ONNX Runtime\n"
+    "  --render-datamap  print the datamap as a connecting client gets it in\n"
+    "                the instructions, and exit; needs no kernel\n";
 
 bool read_file(const std::string &path, std::string &contents) {
   std::ifstream in(path, std::ios::binary);
@@ -53,7 +56,7 @@ int fail(const std::string &message) {
 } // namespace
 
 int main(int argc, char **argv) {
-  std::string connect, agent_name, snapshot, datamap_file;
+  std::string connect, agent_name, snapshot, datamap_file, render_file;
   soar::mcp::Config config;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
@@ -74,6 +77,8 @@ int main(int argc, char **argv) {
       ok = value(snapshot);
     } else if (a == "--datamap") {
       ok = value(datamap_file);
+    } else if (a == "--render-datamap") {
+      ok = value(render_file);
     } else if (a == "--threshold" && value(v)) {
       config.threshold = std::stod(v);
     } else if (a == "--top-k" && value(v)) {
@@ -93,6 +98,18 @@ int main(int argc, char **argv) {
       std::cerr << USAGE;
       return fail("invalid argument '" + a + "'");
     }
+  }
+  if (!render_file.empty()) {
+    std::string contents;
+    if (!read_file(render_file, contents)) {
+      return fail("cannot read " + render_file);
+    }
+    std::string text = soar::mcp::datamap_context(contents);
+    if (text.empty()) {
+      return fail(render_file + " holds no datamap");
+    }
+    std::cout << text;
+    return 0;
   }
   if (connect.empty() == snapshot.empty()) {
     std::cerr << USAGE;

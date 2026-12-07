@@ -37,6 +37,7 @@ public:
   soar_module::boolean_param *check_cmd;
   soar_module::boolean_param *rete_cmd;
   soar_module::boolean_param *library_cmd;
+  soar_module::boolean_param *datamap_cmd;
 
   soar_module::boolean_param *help_cmd;
   soar_module::boolean_param *qhelp_cmd;
