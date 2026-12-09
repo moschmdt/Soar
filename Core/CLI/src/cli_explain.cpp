@@ -18,6 +18,7 @@
 
 #include "agent.h"
 #include "condition.h"
+#include "datamap_text.h"
 #include "explain_question.h"
 #include "explanation_memory.h"
 #include "misc.h"
@@ -68,6 +69,27 @@ bool CommandLineInterface::DoLoadDatamap(const std::string &path) {
   thisAgent->outputManager->printa_sf(
       thisAgent, "Datamap loaded: %u attribute paths from %s\n",
       static_cast<uint64_t>(items), path.c_str());
+  return true;
+}
+
+bool CommandLineInterface::DoExplainDatamap(bool json) {
+  const std::string &datamap = m_pAgentSML->GetDatamapJSON();
+  if (datamap.empty()) {
+    return SetError("No datamap is stored for this agent. Load its .vsa.json "
+                    "with 'load datamap <file>' or the SML command "
+                    "set_datamap.");
+  }
+  std::string text = soar::explain::datamap_text(datamap);
+  if (text.empty()) {
+    return SetError("The datamap stored for this agent is not a VisualSoar "
+                    "datamap.");
+  }
+  std::string output =
+      json ? soar::explain::datamap_entries(datamap).dump(
+                 -1, ' ', false, nlohmann::json::error_handler_t::replace)
+           : text;
+  agent *thisAgent = m_pAgentSML->GetSoarAgent();
+  thisAgent->outputManager->printa_sf(thisAgent, "%s", output.c_str());
   return true;
 }
 

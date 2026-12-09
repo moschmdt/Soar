@@ -113,6 +113,9 @@ public:
      by default the last 50; last 0 shows all, start/stop -1 is no bound */
   bool DoExplainOperator(const std::string &name, bool json, int64_t last,
                          int64_t start, int64_t stop);
+  /* explain datamap: the stored datamap as text for an LLM, or with json
+     each line of that text as an entry */
+  bool DoExplainDatamap(bool json);
   bool DoExplainQuestion(const std::string &question,
                          const std::string &datamapFile, double threshold,
                          int topK, bool allStates, bool wmOnly,

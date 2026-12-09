@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include "datamap_text.h"
 #include "embedding_linker.h"
 #include "explain_question.h"
 #include "sml_Client.h"
@@ -590,6 +591,143 @@ TEST_F(ExplainQuestionLinkedTest, DefaultThresholdAndTopK) {
   }
   nlohmann::json strict = Ask("--threshold 1 How much water is in the jugs?");
   EXPECT_TRUE(strict["mappings"].empty());
+}
+
+/* A top state, a substate of the high-level operator pour, and a tie impasse
+ * below it */
+const char *const kStatesDatamap = R"({"datamap": {"rootId": "r", "vertices": [
+      {"id": "r", "type": "SOAR_ID", "outEdges": [
+        {"name": "name", "toId": "n", "comment": "what the agent is:\n a robot"},
+        {"name": "operator", "toId": "o1"},
+        {"name": "jug", "toId": "j"},
+        {"name": "operator", "toId": "o2"},
+        {"name": "superstate", "toId": "nil"}]},
+      {"id": "n", "type": "ENUMERATION", "choices": ["sander", "water-jug"]},
+      {"id": "nil", "type": "ENUMERATION", "choices": ["nil"]},
+      {"id": "j", "type": "SOAR_ID", "outEdges": [
+        {"name": "contents", "toId": "c"},
+        {"name": "count", "toId": "k"}]},
+      {"id": "c", "type": "INTEGER", "min": 0, "max": 9},
+      {"id": "k", "type": "INTEGER", "min": 1},
+      {"id": "o1", "type": "SOAR_ID", "outEdges": [
+        {"name": "name", "toId": "fill"},
+        {"name": "jug", "toId": "j"}]},
+      {"id": "o2", "type": "SOAR_ID", "outEdges": [
+        {"name": "name", "toId": "pour"}]},
+      {"id": "fill", "type": "ENUMERATION", "choices": ["fill"]},
+      {"id": "pour", "type": "ENUMERATION", "choices": ["pour"]},
+      {"id": "s", "type": "SOAR_ID", "outEdges": [
+        {"name": "superstate", "toId": "r"},
+        {"name": "jug", "toId": "j"},
+        {"name": "ratio", "toId": "f"},
+        {"name": "note", "toId": "t"}]},
+      {"id": "f", "type": "FLOAT"},
+      {"id": "t", "type": "STRING"},
+      {"id": "i", "type": "SOAR_ID", "outEdges": [
+        {"name": "superstate", "toId": "s"},
+        {"name": "item", "toId": "o1"}]}]},
+    "layout": {"type": "OPERATOR_ROOT", "name": "agent", "children": [
+      {"type": "FILE_OPERATOR", "name": "elaborations"},
+      {"type": "HIGH_LEVEL_OPERATOR", "name": "pour", "dmId": "s",
+       "children": [{"type": "HIGH_LEVEL_IMPASSE_OPERATOR",
+                     "name": "Impasse__Operator_Tie", "dmId": "i"}]}]},
+    "version": "6"})";
+
+TEST(DatamapText, EveryStateWithTypesAndEachIdentifierOnce) {
+  const char *const datamap = kStatesDatamap;
+  std::string text = soar::explain::datamap_text(datamap);
+  size_t states = text.find("\nTop state:\n");
+  ASSERT_NE(states, std::string::npos) << text;
+  EXPECT_EQ(text.substr(states),
+            "\nTop state:\n"
+            "^jug: identifier\n"
+            "  ^contents: integer 0..9\n"
+            "  ^count: integer from 1\n"
+            "^name: enumeration sander, water-jug  # what the agent is: a "
+            "robot\n"
+            "^operator: identifier\n"
+            "  ^jug: identifier, like ^jug\n"
+            "  ^name: enumeration fill\n"
+            "^operator: identifier\n"
+            "  ^name: enumeration pour\n"
+            "^superstate: enumeration nil\n"
+            "\nSubstate pour:\n"
+            "^jug: identifier, like ^jug in the top state\n"
+            "^note: string\n"
+            "^ratio: float\n"
+            "^superstate: identifier, the top state\n"
+            "\nSubstate pour > Impasse__Operator_Tie:\n"
+            "^item: identifier, like ^operator (fill) in the top state\n"
+            "^superstate: identifier, the state of pour\n");
+}
+
+/* One entry per line of the text, with the path that 'like ^x' refers to */
+TEST(DatamapText, EntriesAreTheLinesOfTheText) {
+  nlohmann::json entries = soar::explain::datamap_entries(kStatesDatamap);
+  std::istringstream text(soar::explain::datamap_text(kStatesDatamap));
+  size_t lines = 0;
+  for (std::string line; std::getline(text, line);) {
+    lines += line.find_first_not_of(' ') != std::string::npos &&
+             line[line.find_first_not_of(' ')] == '^';
+  }
+  ASSERT_EQ(entries.size(), 16u) << entries.dump(1);
+  EXPECT_EQ(entries.size(), lines);
+  EXPECT_EQ(entries[0],
+            (nlohmann::json{
+                {"state", "top"}, {"path", "jug"}, {"type", "identifier"}}));
+  EXPECT_EQ(entries[3],
+            (nlohmann::json{{"state", "top"},
+                            {"path", "name"},
+                            {"type", "enumeration sander, water-jug"}}))
+      << "the type without the comment";
+  EXPECT_EQ(entries[5], (nlohmann::json{{"state", "top"},
+                                        {"path", "operator (fill).jug"},
+                                        {"type", "identifier, like ^jug"}}));
+  EXPECT_EQ(
+      entries[14],
+      (nlohmann::json{
+          {"state", "pour > Impasse__Operator_Tie"},
+          {"path", "item"},
+          {"type", "identifier, like ^operator (fill) in the top state"}}));
+  EXPECT_TRUE(soar::explain::datamap_entries("not json").empty());
+}
+
+TEST(DatamapText, NothingWithoutADatamap) {
+  EXPECT_EQ(soar::explain::datamap_text(""), "");
+  EXPECT_EQ(soar::explain::datamap_text("not json"), "");
+  EXPECT_EQ(soar::explain::datamap_text(R"({"version": "6"})"), "");
+  EXPECT_EQ(soar::explain::datamap_text(
+                R"({"datamap": {"rootId": "r", "vertices": [
+                      {"id": "r", "type": "SOAR_ID"}]}})"),
+            "");
+}
+
+/* explain datamap prints the stored datamap as datamap_text does, and with
+   --json its entries */
+TEST_F(ExplainQuestionTest, ExplainDatamapPrintsTheStoredDatamap) {
+  ASSERT_TRUE(agent->SetDatamap(kStatesDatamap));
+  std::string text = agent->ExecuteCommandLine("explain datamap");
+  ASSERT_TRUE(agent->GetLastCommandLineResult()) << text;
+  EXPECT_EQ(text, soar::explain::datamap_text(kStatesDatamap));
+  std::string entries = agent->ExecuteCommandLine("explain datamap --json");
+  ASSERT_TRUE(agent->GetLastCommandLineResult()) << entries;
+  EXPECT_EQ(nlohmann::json::parse(entries),
+            soar::explain::datamap_entries(kStatesDatamap));
+}
+
+TEST_F(ExplainQuestionTest, ExplainDatamapNeedsADatamap) {
+  agent->ExecuteCommandLine("explain datamap");
+  EXPECT_FALSE(agent->GetLastCommandLineResult());
+  ASSERT_TRUE(agent->SetDatamap(R"({"version": "6"})"));
+  agent->ExecuteCommandLine("explain datamap");
+  EXPECT_FALSE(agent->GetLastCommandLineResult()) << "not a datamap";
+  ASSERT_TRUE(agent->SetDatamap(kStatesDatamap));
+  for (const char *wrong :
+       {"explain datamap extra", "explain datamap --top-k 3",
+        "explain datamap --last 2"}) {
+    agent->ExecuteCommandLine(wrong);
+    EXPECT_FALSE(agent->GetLastCommandLineResult()) << wrong;
+  }
 }
 
 } // namespace

@@ -144,6 +144,13 @@ public:
                                    scope == "all", wm_only, model_dir,
                                    json_flag);
     }
+    /* explain datamap: the stored datamap as text, or its lines as JSON */
+    if (num_args > 0 && arg == "datamap") {
+      if (num_args > 1 || question_option || window_option || all_flag) {
+        return cli.SetError("Usage: explain datamap [--json]");
+      }
+      return cli.DoExplainDatamap(json_flag);
+    }
     if (question_option) {
       return cli.SetError("Options --datamap, --threshold, --top-k, --scope, "
                           "--wm-only and --model are only valid with "

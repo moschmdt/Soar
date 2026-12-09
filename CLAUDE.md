@@ -30,7 +30,7 @@ cmake --workflow --preset Debug-static   # configure + build + test
 cmake --install build/Debug              # installs to ./install/
 ```
 
-Useful presets (see `CMakePresets.json`): `Debug-static`, `Debug-shared`, `Release-static`, `Release-shared`, `Debug-test-asan`, `Debug-swig`. Add `-DMCP=ON` to also build the MCP server `soar-mcp`.
+Useful presets (see `CMakePresets.json`): `Debug-static`, `Debug-shared`, `Release-static`, `Release-shared`, `Debug-test-asan`, `Debug-swig`.
 
 Generate `compile_commands.json` for IDE IntelliSense: it is generated automatically by CMake (`CMAKE_EXPORT_COMPILE_COMMANDS=ON`).
 
@@ -125,7 +125,7 @@ Supporting layers: `Core/ConnectionSML/` (socket transport), `Core/ElementXML/` 
 | `explanation_based_chunking/` | Chunking / EBC learning |
 | `explanation_memory/` | Explainability/trace subsystem |
 | `operator_explanation/` | `OperatorExplanationManager` — tracks why operators were selected, SQLite-backed |
-| `explain_question/` | `explain question` — the question → datamap items (bge-m3) → WMEs, with the datamap from `load datamap <file>`, `source <file.vsa.json>` or SML `set_datamap`; MCP server in `SoarMCP/` (option `MCP`), which sends the datamap to a connecting client, see `docs/explain-question.md` |
+| `explain_question/` | `explain question` — the question → datamap items (bge-m3) → WMEs, with the datamap from `load datamap <file>`, `source <file.vsa.json>` or SML `set_datamap`; `explain datamap` prints the datamap as text for an LLM (`datamap_text.*`); soar-code-extension's MCP server offers `explain question` as its tool `ask_agent`, see `docs/explain-question.md` |
 | `reinforcement_learning/` | RL module |
 | `interface/` | Kernel-level interface wiring |
 | `output_manager/` | `printa_sf()` and trace output (custom format engine, not printf) |

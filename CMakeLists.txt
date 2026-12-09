@@ -15,7 +15,6 @@ find_package(nlohmann_json REQUIRED)
 # FetchContent does not allow to set options for dependencies.
 option(BUILD_TESTS "Build tests" OFF)
 option(CLI "Build Soar command line interface" OFF)
-option(MCP "Build the Soar MCP server (soar-mcp)" OFF)
 # ONNX Runtime for embedding-based question linking in explain question,
 # Microsoft's prebuilt library from NuGet (cmake/OnnxRuntime.cmake)
 option(ONNXRUNTIME "Link ONNX Runtime" OFF)
@@ -220,11 +219,6 @@ add_library(soar::soar_lib ALIAS ${PROJECT_NAME}_lib)
 if(CLI)
   message(STATUS "Soar: Building CLI")
   add_subdirectory(SoarCLI)
-endif()
-
-if(MCP)
-  message(STATUS "Soar: Building MCP server")
-  add_subdirectory(SoarMCP)
 endif()
 
 if(SWIG OR SWIG_PYTHON OR SWIG_JAVA OR SWIG_JAVASCRIPT)
