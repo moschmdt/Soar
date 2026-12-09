@@ -56,6 +56,7 @@ already has content.
 | `settings.soar` | commands that re-apply the `chunk` and `soar` settings |
 | `smem.db`, `epmem.db` | copies of the memory databases |
 | `operator_explanation.db` | recorded operator decisions (`explain`) |
+| `datamap.vsa.json` | the datamap stored in the agent (`load datamap`, SML `set_datamap`), if any; a load stores it again, and the manifest names it under `datamap` |
 
 Retrieval results that are in working memory (long-term identifiers, the
 instantiations that created them and the lists the architecture removes them

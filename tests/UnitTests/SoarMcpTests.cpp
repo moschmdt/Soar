@@ -4,6 +4,8 @@
 #include "mcp_server.h"
 #include "sml_Client.h"
 
+#include <nlohmann/json.hpp>
+
 #include <cstdlib>
 #include <sstream>
 #include <string>
@@ -123,8 +125,9 @@ TEST_F(SoarMcpTest, InstructionsCarryTheDatamap) {
       << text;
 }
 
-TEST(SoarMcpDatamapContext, EveryStateWithTypesAndEachIdentifierOnce) {
-  const char *const datamap = R"({"datamap": {"rootId": "r", "vertices": [
+/* A top state, a substate of the high-level operator pour, and a tie impasse
+ * below it */
+const char *const kStatesDatamap = R"({"datamap": {"rootId": "r", "vertices": [
       {"id": "r", "type": "SOAR_ID", "outEdges": [
         {"name": "name", "toId": "n", "comment": "what the agent is:\n a robot"},
         {"name": "operator", "toId": "o1"},
@@ -161,6 +164,9 @@ TEST(SoarMcpDatamapContext, EveryStateWithTypesAndEachIdentifierOnce) {
        "children": [{"type": "HIGH_LEVEL_IMPASSE_OPERATOR",
                      "name": "Impasse__Operator_Tie", "dmId": "i"}]}]},
     "version": "6"})";
+
+TEST(SoarMcpDatamapContext, EveryStateWithTypesAndEachIdentifierOnce) {
+  const char *const datamap = kStatesDatamap;
   std::string text = soar::mcp::datamap_context(datamap);
   size_t states = text.find("\nTop state:\n");
   ASSERT_NE(states, std::string::npos) << text;
@@ -185,6 +191,38 @@ TEST(SoarMcpDatamapContext, EveryStateWithTypesAndEachIdentifierOnce) {
             "\nSubstate pour > Impasse__Operator_Tie:\n"
             "^item: identifier, like ^operator (fill) in the top state\n"
             "^superstate: identifier, the state of pour\n");
+}
+
+/* One entry per line of the text, with the path that 'like ^x' refers to */
+TEST(SoarMcpDatamapContext, EntriesAreTheLinesOfTheText) {
+  nlohmann::json entries =
+      nlohmann::json::parse(soar::mcp::datamap_entries(kStatesDatamap));
+  std::istringstream text(soar::mcp::datamap_context(kStatesDatamap));
+  size_t lines = 0;
+  for (std::string line; std::getline(text, line);) {
+    lines += line.find_first_not_of(' ') != std::string::npos &&
+             line[line.find_first_not_of(' ')] == '^';
+  }
+  ASSERT_EQ(entries.size(), 16u) << entries.dump(1);
+  EXPECT_EQ(entries.size(), lines);
+  EXPECT_EQ(entries[0],
+            (nlohmann::json{
+                {"state", "top"}, {"path", "jug"}, {"type", "identifier"}}));
+  EXPECT_EQ(entries[3],
+            (nlohmann::json{{"state", "top"},
+                            {"path", "name"},
+                            {"type", "enumeration sander, water-jug"}}))
+      << "the type without the comment";
+  EXPECT_EQ(entries[5], (nlohmann::json{{"state", "top"},
+                                        {"path", "operator (fill).jug"},
+                                        {"type", "identifier, like ^jug"}}));
+  EXPECT_EQ(
+      entries[14],
+      (nlohmann::json{
+          {"state", "pour > Impasse__Operator_Tie"},
+          {"path", "item"},
+          {"type", "identifier, like ^operator (fill) in the top state"}}));
+  EXPECT_EQ(soar::mcp::datamap_entries("not json"), "");
 }
 
 TEST(SoarMcpDatamapContext, NothingWithoutADatamap) {

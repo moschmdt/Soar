@@ -41,6 +41,7 @@ constexpr const char* RULES_TEXT_FILE = "rules.soar";    /* readable copy of the
 constexpr const char* SMEM_FILE = "smem.db";
 constexpr const char* EPMEM_FILE = "epmem.db";
 constexpr const char* OPERATOR_EXPLANATION_FILE = "operator_explanation.db";
+constexpr const char* DATAMAP_FILE = "datamap.vsa.json";   /* the datamap stored in the agent (set_datamap), if any */
 
 struct LoadOptions
 {

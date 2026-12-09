@@ -58,6 +58,13 @@ std::string cli_words(const std::string &text);
    text holds no datamap. */
 std::string datamap_context(const std::string &vsa_json);
 
+/* Every line of datamap_context as an entry an LLM can cite, in the order of
+   the text: a JSON array of {"state": "top" or the substate's name,
+   "path": the attributes from the state joined by '.', each with its label
+   where it repeats, as in operator (fill).fill-jug, "type": the rest of the
+   line without the comment}. Empty if the text holds no datamap. */
+std::string datamap_entries(const std::string &vsa_json);
+
 class Server {
 public:
   Server(sml::Agent *agent, Config config, std::istream &in, std::ostream &out);

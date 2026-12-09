@@ -395,6 +395,33 @@ TEST_F(SnapshotTest, RestoredWorkingMemoryKeepsIdentifiersAndTimetags) {
 }
 
 /* Every phase boundary has to be restorable, whether a decision, retractions or assertions are pending or not */
+/* The datamap a client stored travels with the snapshot, as it was given; without one the agent keeps its own */
+TEST_F(SnapshotTest, TheStoredDatamapIsRestored) {
+  const std::string datamap = R"({"datamap": {"rootId": "0", "vertices": []}, "version": "6", "layout": []})";
+  {
+    Session s;
+    s.source(kCounterAgent);
+    ASSERT_TRUE(s.agent->SetDatamap(datamap.c_str()));
+    s.run("snapshot save " + path("with"));
+    ASSERT_TRUE(s.ok()) << s.last_error;
+  }
+  EXPECT_TRUE(fs::exists(directory / "with" / "datamap.vsa.json"));
+  save_after(kCounterAgent, 3, "without");
+  EXPECT_FALSE(fs::exists(directory / "without" / "datamap.vsa.json"));
+
+  {  /* one kernel at a time: Soar_Instance is shared */
+    Session loaded;
+    loaded.run("snapshot load " + path("with"));
+    ASSERT_TRUE(loaded.ok()) << loaded.last_error;
+    EXPECT_EQ(std::string(loaded.agent->GetDatamap()), datamap);
+  }
+  Session other;
+  ASSERT_TRUE(other.agent->SetDatamap(datamap.c_str()));
+  other.run("snapshot load " + path("without"));
+  ASSERT_TRUE(other.ok()) << other.last_error;
+  EXPECT_EQ(std::string(other.agent->GetDatamap()), datamap);
+}
+
 TEST_F(SnapshotTest, RestoredAgentContinuesExactlyLikeTheOriginal) {
   for (int phases = 1; phases <= 16; phases++) {
     const std::string name = "snap" + std::to_string(phases);

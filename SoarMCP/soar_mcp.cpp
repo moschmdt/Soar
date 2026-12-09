@@ -25,17 +25,23 @@ const char *const USAGE =
     "                [--datamap <file.vsa.json>] [--model <dir>]\n"
     "                [--threshold x] [--top-k n] [--scope top|all]\n"
     "       soar-mcp --render-datamap <file.vsa.json>\n"
+    "       soar-mcp --datamap-entries <file.vsa.json>\n"
     "\n"
     "  --connect     use the agent of a running kernel (soar -l, soar_ros)\n"
-    "  --snapshot    start a kernel and load this Soar snapshot (needs "
-    "--datamap)\n"
-    "  --datamap     store this .vsa.json in the agent (SML set_datamap)\n"
+    "  --snapshot    start a kernel and load this Soar snapshot, with the "
+    "datamap\n"
+    "                it saved (needs --datamap if it has none)\n"
+    "  --datamap     store this .vsa.json in the agent (SML set_datamap), in "
+    "place of\n"
+    "                the snapshot's\n"
     "  --model       directory with the bge-m3 model.onnx and tokenizer.json;\n"
     "                without it, the kernel's SOAR_EMBEDDING_MODEL. The kernel "
     "needs a build\n"
     "                with ONNX Runtime\n"
     "  --render-datamap  print the datamap as a connecting client gets it in\n"
-    "                the instructions, and exit; needs no kernel\n";
+    "                the instructions, and exit; needs no kernel\n"
+    "  --datamap-entries  print each line of that text as a JSON entry\n"
+    "                (state, path, type), and exit; needs no kernel\n";
 
 bool read_file(const std::string &path, std::string &contents) {
   std::ifstream in(path, std::ios::binary);
@@ -56,7 +62,8 @@ int fail(const std::string &message) {
 } // namespace
 
 int main(int argc, char **argv) {
-  std::string connect, agent_name, snapshot, datamap_file, render_file;
+  std::string connect, agent_name, snapshot, datamap_file, render_file,
+      entries_file;
   soar::mcp::Config config;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
@@ -79,6 +86,8 @@ int main(int argc, char **argv) {
       ok = value(datamap_file);
     } else if (a == "--render-datamap") {
       ok = value(render_file);
+    } else if (a == "--datamap-entries") {
+      ok = value(entries_file);
     } else if (a == "--threshold" && value(v)) {
       config.threshold = std::stod(v);
     } else if (a == "--top-k" && value(v)) {
@@ -98,6 +107,18 @@ int main(int argc, char **argv) {
       std::cerr << USAGE;
       return fail("invalid argument '" + a + "'");
     }
+  }
+  if (!entries_file.empty()) {
+    std::string contents;
+    if (!read_file(entries_file, contents)) {
+      return fail("cannot read " + entries_file);
+    }
+    std::string entries = soar::mcp::datamap_entries(contents);
+    if (entries.empty()) {
+      return fail(entries_file + " holds no datamap");
+    }
+    std::cout << entries << "\n";
+    return 0;
   }
   if (!render_file.empty()) {
     std::string contents;
@@ -119,9 +140,6 @@ int main(int argc, char **argv) {
   std::string datamap;
   if (!datamap_file.empty() && !read_file(datamap_file, datamap)) {
     return fail("cannot read " + datamap_file);
-  }
-  if (!snapshot.empty() && datamap.empty()) {
-    return fail("--snapshot needs --datamap");
   }
 
   sml::Kernel *kernel = nullptr;
@@ -157,6 +175,9 @@ int main(int argc, char **argv) {
   }
   if (!datamap.empty() && !agent->SetDatamap(datamap.c_str())) {
     return fail("cannot store the datamap in the agent");
+  }
+  if (!snapshot.empty() && agent->GetDatamap().empty()) {
+    return fail("the snapshot has no datamap: give one with --datamap");
   }
 
   std::cerr << "soar-mcp: serving agent '" << agent->GetAgentName()

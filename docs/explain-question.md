@@ -114,11 +114,15 @@ It either uses the agent of a running kernel or starts its own kernel with a sna
 ```shell
 soar-mcp --connect localhost:12121 [--agent <name>] [--datamap agent.vsa.json]   # e.g. a kernel run by soar_ros; without
                                                                                   # --datamap, the one the agent loaded
-soar-mcp --snapshot <dir> --datamap agent.vsa.json                               # a saved snapshot (snapshot save)
+soar-mcp --snapshot <dir> [--datamap agent.vsa.json]                             # a saved snapshot (snapshot save); without
+                                                                                  # --datamap, the one the snapshot saved
 soar-mcp --render-datamap agent.vsa.json                                         # print the datamap as a client gets it, and exit
+soar-mcp --datamap-entries agent.vsa.json                                        # its attribute lines as JSON, and exit
 ```
 
-`--render-datamap` prints the datamap part of the instructions below and exits, without a kernel; it exits with 1 if the file holds no datamap. An evaluation can give an LLM the same text without the server, so that runs with and without `ask_agent` get the same prompt.
+A snapshot keeps the datamap stored in the agent (`datamap.vsa.json`, see [snapshot.md](snapshot.md)), so `--snapshot` needs `--datamap` only for a snapshot saved without one, and refuses to start without either.
+
+`--render-datamap` prints the datamap part of the instructions below and exits, without a kernel; it exits with 1 if the file holds no datamap. An evaluation can give an LLM the same text without the server, so that runs with and without `ask_agent` get the same prompt. `--datamap-entries` prints the attribute lines of the same rendering as a JSON array, one object per line in its order: `state` ("top", or a substate's name as its section heading gives it, such as `pour > Impasse__Operator_Tie`), `path` (the attributes from the state joined with `.`, each with the label the rendering gives an attribute that occurs more than once, such as `operator (fill).fill-jug`) and `type` (the line after the colon, without its comment). The superproject resolves cited datamap lines against it.
 
 `--model <dir>` names the model directory; without it, the kernel uses its `SOAR_EMBEDDING_MODEL`. `--threshold`, `--top-k` and `--scope` are passed on to `explain question`.
 

@@ -113,7 +113,8 @@ bool CommandLineInterface::DoSnapshot(const std::string& op, const std::string& 
             if (directory_existed)
             {
                 for (const char* file : {soar::snapshot::SETTINGS_FILE, soar::snapshot::RULES_FILE, soar::snapshot::RULES_TEXT_FILE,
-                                         soar::snapshot::SMEM_FILE, soar::snapshot::EPMEM_FILE, soar::snapshot::OPERATOR_EXPLANATION_FILE})
+                                         soar::snapshot::SMEM_FILE, soar::snapshot::EPMEM_FILE, soar::snapshot::OPERATOR_EXPLANATION_FILE,
+                                         soar::snapshot::DATAMAP_FILE})
                 {
                     std::filesystem::remove(dir / file, ec);
                 }
@@ -186,6 +187,20 @@ bool CommandLineInterface::DoSnapshot(const std::string& op, const std::string& 
         if (!soar::snapshot::save_databases(thisAgent, directory, manifest, err))
         {
             return fail(err);
+        }
+
+        /* The datamap a client stored in the agent (set_datamap, load datamap), as it was given, so that the
+         * loaded agent describes its memory to clients as the original did */
+        const std::string& datamap = m_pAgentSML->GetDatamapJSON();
+        if (!datamap.empty())
+        {
+            std::ofstream datamap_out(dir / soar::snapshot::DATAMAP_FILE, std::ios::binary);
+            datamap_out << datamap;
+            if (!datamap_out)
+            {
+                return fail("Could not write the datamap.");
+            }
+            manifest["datamap"] = soar::snapshot::DATAMAP_FILE;
         }
 
         /* The manifest goes last, a directory without it is not a snapshot */
@@ -276,6 +291,19 @@ bool CommandLineInterface::DoSnapshot(const std::string& op, const std::string& 
     if (!soar::snapshot::load_databases(thisAgent, directory, manifest, options, err))
     {
         return SetError(err);
+    }
+
+    /* The datamap, if the snapshot has one; without, the agent keeps the one it has */
+    if (manifest.contains("datamap"))
+    {
+        std::ifstream datamap_in(dir / soar::snapshot::DATAMAP_FILE, std::ios::binary);
+        if (!datamap_in.is_open())
+        {
+            return SetError("The snapshot has a datamap, but " + std::string(soar::snapshot::DATAMAP_FILE) + " cannot be read.");
+        }
+        std::stringstream datamap;
+        datamap << datamap_in.rdbuf();
+        m_pAgentSML->SetDatamapJSON(datamap.str());
     }
 
     /* Working memory */

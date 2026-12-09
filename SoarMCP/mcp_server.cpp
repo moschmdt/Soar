@@ -120,6 +120,10 @@ class DatamapText {
 public:
   bool read(const std::string &vsa_json);
   std::string text();
+  struct Entry {
+    std::string state, path, type;
+  };
+  std::vector<Entry> entries; /* every line of text(), once it ran */
 
 private:
   struct Edge {
@@ -355,8 +359,8 @@ void DatamapText::list(const Vertex &vertex, const std::string &path, int depth,
                        size_t here, std::ostringstream &s) {
   for (const Edge &e : vertex.edges) {
     std::string p = (path.empty() ? "" : path + ".") + step(vertex, e);
-    s << std::string(2 * depth, ' ') << '^' << e.name << ": "
-      << type(e.to, here);
+    std::ostringstream line;
+    line << type(e.to, here);
     bool expand = false;
     auto h = home.find(e.to);
     if (h != home.end()) {
@@ -364,13 +368,15 @@ void DatamapText::list(const Vertex &vertex, const std::string &path, int depth,
       if (at.state == here && at.path == p && listed.insert(e.to).second) {
         expand = true;
       } else {
-        s << ", like ^" << at.path;
+        line << ", like ^" << at.path;
         if (at.state != here) {
-          s << (at.state == 0 ? " in the top state"
-                              : " in the substate " + states[at.state].name);
+          line << (at.state == 0 ? " in the top state"
+                                 : " in the substate " + states[at.state].name);
         }
       }
     }
+    s << std::string(2 * depth, ' ') << '^' << e.name << ": " << line.str();
+    entries.push_back({here == 0 ? "top" : states[here].name, p, line.str()});
     if (!e.comment.empty()) {
       s << "  # " << one_line(e.comment);
     }
@@ -409,6 +415,19 @@ std::string DatamapText::text() {
 std::string datamap_context(const std::string &vsa_json) {
   DatamapText datamap;
   return datamap.read(vsa_json) ? datamap.text() : "";
+}
+
+std::string datamap_entries(const std::string &vsa_json) {
+  DatamapText datamap;
+  if (!datamap.read(vsa_json)) {
+    return "";
+  }
+  datamap.text();
+  json out = json::array();
+  for (const auto &e : datamap.entries) {
+    out.push_back({{"state", e.state}, {"path", e.path}, {"type", e.type}});
+  }
+  return out.dump();
 }
 
 Server::Server(sml::Agent *agent, Config config, std::istream &in,
