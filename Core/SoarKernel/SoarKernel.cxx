@@ -6,6 +6,7 @@
 #include <condition.cpp>
 #include <condition_record.cpp>
 #include <consistency.cpp>
+#include <datamap_text.cpp>
 #include <debug.cpp>
 #include <decide.cpp>
 #include <decider.cpp>
@@ -32,7 +33,6 @@
 #include <embedding_linker.cpp>
 #include <episodic_memory.cpp>
 #include <explain_print.cpp>
-#include <datamap_text.cpp>
 #include <explain_question.cpp>
 #include <explanation_memory.cpp>
 #include <explanation_settings.cpp>
